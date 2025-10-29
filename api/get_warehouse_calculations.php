@@ -45,13 +45,19 @@ if ($_SERVER['REQUEST_METHOD'] === 'GET' && isset($_GET['action'])) {
              error_log("Get relevant stations result: " . json_encode($station_ids));
              $response = ['success' => true, 'data' => $station_ids]; // Overwrite initial response
 
+        } elseif ($action === 'get_receivers') { // *** بلوک اضافه شده برای رفع خطا ***
+            error_log("Calling get_receivers");
+            $receivers = find_all($pdo, "SELECT ReceiverID, ReceiverName FROM tbl_receivers ORDER BY ReceiverName");
+            error_log("Get receivers result: " . json_encode($receivers));
+            $response = ['success' => true, 'data' => $receivers, 'message' => 'لیست تحویل گیرندگان دریافت شد'];
+
         } else {
              error_log("Invalid action received: $action");
              throw new Exception('اکشن نامعتبر است.');
         }
     } catch (Exception $e) {
         error_log("Get Warehouse Calculations API Exception: " . $e->getMessage());
-        http_response_code(400); // Changed to 400 for client-side errors, 500 might be better for DB issues
+        http_response_code(400); // Changed to 400 for client-side errors
         $response['message'] = $e->getMessage();
     }
 } else {

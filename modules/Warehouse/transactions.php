@@ -122,7 +122,6 @@ $history_query = "
     SELECT t.*, p.PartName, f.StationName as FromStation, ts.StationName as ToStation,
            ps.StatusName as StatusAfterName,
            u.Username as CreatorName, op.name as OperatorName,
-           sender_emp.name as SenderName, -- Sender Employee Name
            rec.ReceiverName -- Receiver Name
     FROM tbl_stock_transactions t
     JOIN tbl_parts p ON t.PartID = p.PartID
@@ -131,7 +130,6 @@ $history_query = "
     LEFT JOIN tbl_part_statuses ps ON t.StatusAfterID = ps.StatusID
     LEFT JOIN tbl_users u ON t.CreatedBy = u.UserID
     LEFT JOIN tbl_employees op ON t.OperatorEmployeeID = op.EmployeeID
-    LEFT JOIN tbl_employees sender_emp ON t.SenderEmployeeID = sender_emp.EmployeeID -- Join for sender name
     LEFT JOIN tbl_receivers rec ON t.ReceiverID = rec.ReceiverID -- Join for receiver name
     ORDER BY t.TransactionDate DESC, t.TransactionID DESC
     LIMIT :limit OFFSET :offset
@@ -180,7 +178,7 @@ include __DIR__ . '/../../templates/header.php';
                             <?php endif; ?>
                         </div>
                         <div class="col-md-4 mb-3">
-                            <label for="operator_employee_id" class="form-label">نام عامل ثبت</label>
+                            <label for="operator_employee_id" class="form-label">نام عامل</label>
                             <select id="operator_employee_id" name="operator_employee_id" class="form-select">
                                 <option value="">-- انتخاب --</option>
                                 <?php foreach ($employees as $employee): ?>
@@ -232,7 +230,24 @@ include __DIR__ . '/../../templates/header.php';
                              </div>
                         </div>
                     </div>
-                    <!-- Row 4: Quantity (Weight/Carton), Pallet, Net Weight (if applicable) -->
+
+                    <!-- Row 4: Receiver (Hidden initially) -->
+                     <div class="row" id="sender_receiver_container" style="display: none;">
+                         <div class="col-md-12 mb-3">
+                              <label for="receiver_id" class="form-label">تحویل گیرنده *</label>
+                              <div class="input-group">
+                                 <select id="receiver_id" name="receiver_id" class="form-select">
+                                     <option value="">-- انتخاب --</option>
+                                      <?php foreach ($receivers as $receiver): ?>
+                                         <option value="<?php echo $receiver['ReceiverID']; ?>"><?php echo htmlspecialchars($receiver['ReceiverName']); ?></option>
+                                     <?php endforeach; ?>
+                                 </select>
+                                  <button class="btn btn-outline-secondary" type="button" id="add-receiver-btn-trigger" title="افزودن تحویل گیرنده جدید" tabindex="-1"><i class="bi bi-plus-lg"></i></button>
+                             </div>
+                         </div>
+                    </div>
+
+                    <!-- Row 5: Quantity (Weight/Carton), Pallet, Net Weight (if applicable) -->
                      <div class="row">
                          <div class="col-md-4 mb-3" id="quantity_input_container">
                              <label for="gross_weight_kg" class="form-label" id="quantity_label">وزن ناخالص (KG) *</label>
@@ -254,31 +269,6 @@ include __DIR__ . '/../../templates/header.php';
                             <label for="net_weight_kg_display" class="form-label">وزن خالص محاسبه شده (KG)</label>
                             <input type="text" id="net_weight_kg_display" name="net_weight_kg_display" class="form-control" readonly tabindex="-1">
                         </div>
-                    </div>
-                     <!-- Row 5: Sender / Receiver (Hidden initially) -->
-                     <div class="row" id="sender_receiver_container" style="display: none;">
-                         <div class="col-md-6 mb-3">
-                             <label for="sender_employee_id" class="form-label">تحویل دهنده *</label>
-                             <select id="sender_employee_id" name="sender_employee_id" class="form-select">
-                                 <option value="">-- انتخاب --</option>
-                                 <?php foreach ($employees as $employee): ?>
-                                     <option value="<?php echo $employee['EmployeeID']; ?>"><?php echo htmlspecialchars($employee['name']); ?></option>
-                                 <?php endforeach; ?>
-                             </select>
-                         </div>
-                         <div class="col-md-6 mb-3">
-                              <label for="receiver_id" class="form-label">تحویل گیرنده *</label>
-                              <div class="input-group">
-                                 <select id="receiver_id" name="receiver_id" class="form-select">
-                                     <option value="">-- انتخاب --</option>
-                                     <option value="add_new">-- افزودن جدید --</option>
-                                      <?php foreach ($receivers as $receiver): ?>
-                                         <option value="<?php echo $receiver['ReceiverID']; ?>"><?php echo htmlspecialchars($receiver['ReceiverName']); ?></option>
-                                     <?php endforeach; ?>
-                                 </select>
-                                  <button class="btn btn-outline-secondary" type="button" id="add-receiver-btn-trigger" title="افزودن تحویل گیرنده جدید"><i class="bi bi-plus-lg"></i></button>
-                             </div>
-                         </div>
                     </div>
                 </div>
             </div>
@@ -350,8 +340,7 @@ include __DIR__ . '/../../templates/header.php';
                         <th class="p-2">واحد</th>
                         <th class="p-2">وضعیت خروجی</th>
                         <th class="p-2">مسیر</th>
-                        <th class="p-2">عامل ثبت</th>
-                        <th class="p-2">تحویل دهنده</th>
+                        <th class="p-2">عامل</th>
                         <th class="p-2">تحویل گیرنده</th>
                         <th class="p-2">ثبت کننده</th>
                         <th class="p-2">عملیات</th>
@@ -359,7 +348,7 @@ include __DIR__ . '/../../templates/header.php';
                 </thead>
                 <tbody id="history-tbody">
                      <?php if (empty($recentTransactions)): ?>
-                        <tr><td colspan="14" class="text-center p-3 text-muted">هنوز تراکنشی ثبت نشده است.</td></tr>
+                        <tr><td colspan="13" class="text-center p-3 text-muted">هنوز تراکنشی ثبت نشده است.</td></tr>
                     <?php else: ?>
                         <?php foreach($recentTransactions as $tx):
                             $status_map_display = [
@@ -405,7 +394,6 @@ include __DIR__ . '/../../templates/header.php';
                             <td class="p-2"><?php echo htmlspecialchars($tx['StatusAfterName'] ?? '-- بدون وضعیت --'); ?></td>
                             <td class="p-2"><?php echo $routeStatusDisplay; ?></td>
                             <td class="p-2 small"><?php echo htmlspecialchars($tx['OperatorName'] ?? '-'); ?></td>
-                             <td class="p-2 small"><?php echo htmlspecialchars($tx['SenderName'] ?? '-'); ?></td>
                              <td class="p-2 small"><?php echo htmlspecialchars($tx['ReceiverName'] ?? '-'); ?></td>
                             <td class="p-2 small"><?php echo htmlspecialchars($tx['CreatorName'] ?? '-'); ?></td>
                             <td class="p-2 text-nowrap">
@@ -510,7 +498,6 @@ include __DIR__ . '/../../templates/header.php';
 $(document).ready(function() {
     
     // --- *** GLOBAL AJAX FIX FOR BOM *** ---
-    // Intercept all AJAX requests that expect JSON
     $.ajaxSetup({
         dataFilter: function (data, type) {
             if (type === 'json') {
@@ -520,7 +507,7 @@ $(document).ready(function() {
                     return data.substring(1);
                 }
             }
-            return data; // Return unmodified data for other types
+            return data;
         }
     });
     // --- *** END GLOBAL AJAX FIX *** ---
@@ -544,7 +531,6 @@ $(document).ready(function() {
     const toStationSelect = $('#to_station_id');
     const transactionDateInput = $('#transaction_date');
     const operatorSelect = $('#operator_employee_id');
-    const senderSelect = $('#sender_employee_id');
     const receiverSelect = $('#receiver_id');
     const addReceiverBtnTrigger = $('#add-receiver-btn-trigger');
     const senderReceiverContainer = $('#sender_receiver_container');
@@ -583,6 +569,7 @@ $(document).ready(function() {
     const allStationsData = <?php echo json_encode($all_stations); ?>;
     const editMode = <?php echo $editMode ? 'true' : 'false'; ?>;
     const itemToEdit = <?php echo $itemToEditJson; ?>;
+    const currentPageNumber = <?php echo $current_page; ?>; // Get current page number
 
     let calculationDetailsCache = null;
 
@@ -598,7 +585,7 @@ $(document).ready(function() {
     cartonQuantityInput.on('keydown', handleQuantityEnter);
     $('#transaction-form').on('submit', handleSubmit);
     $(document).on('click', '.delete-btn', handleDeleteClick);
-    receiverSelect.on('change', handleReceiverChange);
+    // REMOVED: receiverSelect.on('change', handleReceiverChange);
     addReceiverBtnTrigger.on('click', () => addReceiverModal.show());
     saveNewReceiverBtn.on('click', saveNewReceiver);
 
@@ -638,8 +625,13 @@ $(document).ready(function() {
     }
 
     function handleDateChange() {
-        // Only fetch details, don't reload page
-        fetchCalculationDetails();
+        const newDate = $(this).val();
+        // Save date to session via AJAX
+        $.post(apiUpdateSessionUrl, { key: 'warehouse_transaction_date', value: newDate })
+            .fail(function(jqXHR) {
+                console.error(`AJAX error updating session key 'warehouse_transaction_date':`, jqXHR.responseText);
+            });
+        fetchCalculationDetails(); // Fetch details for the new date
     }
 
 
@@ -655,27 +647,14 @@ $(document).ready(function() {
         $('#deleteTransactionIdInput').val(txId);
     }
 
-     function handleReceiverChange() {
-        if (receiverSelect.val() === 'add_new') {
-            addReceiverModal.show();
-            // Reset the select back to default if modal is cancelled
-            $('#addReceiverModal').one('hidden.bs.modal', function () {
-                if (receiverSelect.val() === 'add_new') {
-                     receiverSelect.val(''); // Reset if still on 'add_new'
-                }
-            });
-        }
-    }
-
     // --- Data Fetching and Population ---
-    // *** Converted to $.ajax to use global dataFilter ***
     async function populateParts(familyId, selectedPartId = null) {
         partSelect.html('<option value="">در حال بارگذاری...</option>');
         try {
             const response = await $.ajax({
                 url: apiPartsUrl,
                 data: { family_id: familyId },
-                dataType: 'json' // Let the dataFilter handle BOM
+                dataType: 'json'
             });
             partSelect.html('<option value="">-- انتخاب قطعه --</option>');
             if (response.success && response.data.length > 0) {
@@ -695,7 +674,6 @@ $(document).ready(function() {
         }
     }
 
-    // *** Converted to $.ajax to use global dataFilter ***
     async function filterStations(familyId, selectedFromId = null, selectedToId = null) {
         fromStationSelect.prop('disabled', true).html('<option value="">در حال بارگذاری...</option>');
         toStationSelect.prop('disabled', true).html('<option value="">در حال بارگذاری...</option>');
@@ -736,7 +714,6 @@ $(document).ready(function() {
         }
     }
 
-    // *** Converted to $.ajax to use global dataFilter ***
     async function populateStatusDropdown(familyId, selectedStatusId = null) {
         statusAfterSelect.prop('disabled', true).html('<option value="">در حال بارگذاری وضعیت‌ها...</option>');
         statusAfterDisplaySpan.hide();
@@ -770,7 +747,6 @@ $(document).ready(function() {
         }
     }
 
-    // *** Converted to $.ajax to use global dataFilter ***
      async function populateReceivers(selectedReceiverId = null) {
         receiverSelect.html('<option value="">...بارگذاری</option>');
         try {
@@ -780,7 +756,7 @@ $(document).ready(function() {
                 dataType: 'json'
             });
             receiverSelect.html('<option value="">-- انتخاب --</option>');
-            receiverSelect.append('<option value="add_new">-- افزودن جدید --</option>');
+            // REMOVED: receiverSelect.append('<option value="add_new">-- افزودن جدید --</option>');
             if (response.success && response.data.length > 0) {
                 response.data.forEach(receiver => {
                     receiverSelect.append($('<option>', { value: receiver.ReceiverID, text: receiver.ReceiverName }));
@@ -799,7 +775,6 @@ $(document).ready(function() {
 
 
     // --- Calculation and Display Logic ---
-    // *** Converted to $.ajax to use global dataFilter ***
     async function fetchCalculationDetails() {
         const partId = partSelect.val();
         const fromStationId = fromStationSelect.val();
@@ -843,7 +818,7 @@ $(document).ready(function() {
          if (!details.is_carton_transaction) {
              baseWeightDisplay.val(details.base_weight_gr !== null ? parseFloat(details.base_weight_gr).toFixed(3) : '');
              baseWeightHidden.val(details.base_weight_gr ?? '');
-             changePercentDisplay.val(details.change_percent !== null ? details.change_percent.toFixed(2) + '%' : '0.00%');
+             changePercentDisplay.val(details.change_percent !== null && details.change_percent !== undefined ? parseFloat(details.change_percent).toFixed(2) + '%' : '0.00%');
              changePercentHidden.val(details.change_percent ?? 0);
              finalWeightDisplay.val(details.final_weight_gr !== null ? parseFloat(details.final_weight_gr).toFixed(3) : '');
              finalWeightHidden.val(details.final_weight_gr ?? '');
@@ -865,15 +840,15 @@ $(document).ready(function() {
 
          const currentFamilyId = familySelect.val();
          let statusIdToSelect = details.StatusAfterID;
-         if (statusIdToSelect === null || statusIdToSelect === undefined) {
-             statusIdToSelect = (editMode && itemToEdit) ? itemToEdit.StatusAfterID : null;
+         // In edit mode, prioritize the value from itemToEdit if it exists, but ONLY if the route logic hasn't already determined a specific status
+         if (editMode && itemToEdit && details.route_status !== 'RequiresSelection' && details.StatusAfterID === null) {
+              statusIdToSelect = itemToEdit.StatusAfterID;
          }
 
          if (!statusAfterSelect.find('option').length > 1 || statusAfterSelect.data('current-family') != currentFamilyId) {
             await populateStatusDropdown(currentFamilyId, statusIdToSelect);
             statusAfterSelect.data('current-family', currentFamilyId);
          } else if (statusIdToSelect !== null && statusIdToSelect !== undefined) {
-            // Dropdown is already populated, just set the value
             statusAfterSelect.val(statusIdToSelect === null ? 'NULL' : String(statusIdToSelect));
          }
 
@@ -881,8 +856,10 @@ $(document).ready(function() {
          if(details.needs_selection && details.possible_statuses && details.possible_statuses.length > 0) {
              statusAfterSelect.find('option').each(function() {
                  const optionValue = $(this).val();
+                 // Keep "", "NULL", and the possible IDs visible
                  const keep = optionValue === "" || optionValue === "NULL" || details.possible_statuses.includes(parseInt(optionValue));
                  $(this).toggle(keep);
+                 // Deselect if current selection is no longer valid
                  if (!keep && $(this).is(':selected')) {
                      statusAfterSelect.val("");
                  }
@@ -891,18 +868,22 @@ $(document).ready(function() {
             const visibleOptions = statusAfterSelect.find('option:visible').not('[value=""], [value="NULL"]');
             const currentSelected = statusAfterSelect.val();
 
+             // In edit mode, if the original status is among the possible ones, select it
             if (editMode && itemToEdit && details.possible_statuses.includes(parseInt(itemToEdit.StatusAfterID)) && statusAfterSelect.find(`option[value="${itemToEdit.StatusAfterID}"]`).is(':visible')) {
                  statusAfterSelect.val(itemToEdit.StatusAfterID === null ? 'NULL' : itemToEdit.StatusAfterID);
-            } else if (visibleOptions.length === 1 && !currentSelected) {
+            }
+             // If only one valid option remains and nothing is selected, select it
+            else if (visibleOptions.length === 1 && !currentSelected) {
                   statusAfterSelect.val(visibleOptions.first().val());
-            } else if (!currentSelected) {
-                  statusAfterSelect.val("");
+            }
+             // If current selection is invalid (hidden), reset
+            else if (currentSelected && !statusAfterSelect.find(`option[value="${currentSelected}"]`).is(':visible')) {
+                statusAfterSelect.val("");
             }
              statusAfterSelect.show().removeAttr('tabindex');
              statusAfterDisplaySpan.hide();
 
          } else if (details.StatusAfterID !== null && details.StatusAfterID !== undefined) {
-             // *** FIX: Read name directly from the details object ***
              const statusName = details.possible_status_names ? details.possible_status_names[details.StatusAfterID] : null;
 
              if (statusName) {
@@ -910,27 +891,19 @@ $(document).ready(function() {
                  statusAfterHidden.val(details.StatusAfterID);
              } else {
                  statusAfterDisplaySpan.text(`-- وضعیت (ID: ${details.StatusAfterID}) --`).show();
-                 // Still set the ID, even if name not found in dropdown (e.g. status 30)
                  statusAfterHidden.val(details.StatusAfterID);
-                 // Log warning if name wasn't in the object
-                 if (!details.possible_status_names) {
-                     console.warn("possible_status_names object was missing in API response.");
-                 } else {
-                     console.warn(`Status ID ${details.StatusAfterID} was determined, but its name was not found in possible_status_names:`, details.possible_status_names);
-                 }
+                 console.warn(`Status ID ${details.StatusAfterID} determined, but name not found in possible_status_names:`, details.possible_status_names || "Not Provided");
              }
              statusAfterSelect.hide().attr('tabindex', '-1');
-             // --- END FIX ---
          } else {
              statusAfterDisplaySpan.text('-- بدون وضعیت --').show();
-             statusAfterHidden.val("NULL");
+             statusAfterHidden.val("NULL"); // Explicitly set hidden value to "NULL" string
              statusAfterSelect.hide().attr('tabindex', '-1');
          }
     }
 
 
     function resetCalculationFields(clearStatus = true) {
-        // ... (same as before) ...
         calculationDetailsCache = null;
         baseWeightDisplay.val(''); baseWeightHidden.val('');
         changePercentDisplay.val(''); changePercentHidden.val('');
@@ -946,7 +919,6 @@ $(document).ready(function() {
 
     // --- UI Update Functions ---
     function updateFormVisibility() {
-        // ... (same as before) ...
         const fromStationId = parseInt(fromStationSelect.val() || 0);
         const toStationId = parseInt(toStationSelect.val() || 0);
         const isCartonTx = (fromStationId === PACKAGING_STATION_ID && toStationId === CARTON_WAREHOUSE_STATION_ID) ||
@@ -967,11 +939,12 @@ $(document).ready(function() {
             cartonQuantityInput.hide().prop('required', false).val('');
             palletContainer.show();
             netWeightContainer.show();
+            // Show calculation card only if needed data is available
+            calculationDetailsCard.toggle(!!(partSelect.val() && fromStationId && toStationId));
         }
 
         // Toggle Sender/Receiver
         senderReceiverContainer.toggle(isToCustomer);
-        senderSelect.prop('required', isToCustomer);
         receiverSelect.prop('required', isToCustomer);
         addReceiverBtnTrigger.prop('disabled', !isToCustomer);
 
@@ -980,7 +953,6 @@ $(document).ready(function() {
     }
 
     function updatePalletWeight() {
-        // ... (same as before) ...
         const selectedOption = palletSelect.find('option:selected');
         const weightKg = parseFloat(selectedOption.data('weight-kg') || 0);
         palletWeightHidden.val(weightKg.toFixed(3));
@@ -989,7 +961,6 @@ $(document).ready(function() {
     }
 
     function calculateNetWeight() {
-        // ... (same as before) ...
         const fromStationId = parseInt(fromStationSelect.val() || 0);
         const toStationId = parseInt(toStationSelect.val() || 0);
         if (!((fromStationId === PACKAGING_STATION_ID && toStationId === CARTON_WAREHOUSE_STATION_ID) ||
@@ -1004,10 +975,10 @@ $(document).ready(function() {
         }
     }
 
-    // --- Add New Receiver Logic ---
+    // --- Add New Receiver Logic (MODIFIED) ---
      async function saveNewReceiver() {
         const newName = newReceiverNameInput.val().trim();
-        addReceiverFeedback.text('').removeClass('text-danger text-success');
+        addReceiverFeedback.text('').removeClass('text-danger text-success text-warning'); // Reset classes
         saveNewReceiverBtn.prop('disabled', true);
 
         if (!newName) {
@@ -1017,37 +988,59 @@ $(document).ready(function() {
         }
 
         try {
-            // *** Use $.ajax with explicit dataType: 'json' ***
             const response = await $.ajax({
                 url: apiAddReceiverUrl,
                 type: 'POST',
                 data: { receiver_name: newName },
-                dataType: 'json' // Let the global dataFilter handle BOM
+                dataType: 'json'
             });
 
-            if (response.success) {
+            // --- *** Handle Both Success and Duplicate Cases *** ---
+            if (response.success && response.new_receiver_id) {
+                // Successfully added new receiver
                 receiverSelect.append($('<option>', {
                     value: response.new_receiver_id,
-                    text: response.receiver_name
+                    text: response.receiver_name,
+                    selected: true // Select the newly added option
                 }));
-                receiverSelect.val(response.new_receiver_id);
                 addReceiverModal.hide();
                 addReceiverForm[0].reset();
                 addReceiverFeedback.text('');
+            } else if (!response.success && response.existing_receiver_id) {
+                // Receiver already exists, select the existing one
+                addReceiverFeedback.text(response.message).addClass('text-warning'); // Show warning
+                receiverSelect.val(response.existing_receiver_id); // Select existing
+                addReceiverModal.hide(); // Close modal
+                addReceiverForm[0].reset();
             } else {
+                // Other errors
                  addReceiverFeedback.text(response.message || 'خطا در ثبت.').addClass('text-danger');
             }
+            // --- *** End Handling *** ---
+
         } catch (error) {
              console.error("Save receiver error:", error);
              let errorMsg = 'خطای ناشناخته در ارتباط با سرور.';
-             if (error.status === 404) {
-                 errorMsg = `خطای 404: فایل API در آدرس (${apiAddReceiverUrl}) یافت نشد.`;
+             if (error.status === 409) { // Handle 409 Conflict specifically
+                 errorMsg = error.responseJSON?.message || 'گیرنده با این نام موجود است.';
+                 addReceiverFeedback.text(errorMsg).addClass('text-warning');
+                 if (error.responseJSON?.existing_receiver_id) {
+                     receiverSelect.val(error.responseJSON.existing_receiver_id);
+                     addReceiverModal.hide();
+                     addReceiverForm[0].reset();
+                 }
+             } else if (error.status === 404) {
+                 errorMsg = `خطای 404: فایل API (${apiAddReceiverUrl}) یافت نشد.`;
+                  addReceiverFeedback.text(`خطا: ${errorMsg}`).addClass('text-danger');
              } else if (error.responseJSON && error.responseJSON.message) {
                  errorMsg = error.responseJSON.message;
+                  addReceiverFeedback.text(`خطا: ${errorMsg}`).addClass('text-danger');
              } else if (error.responseText) {
                  errorMsg = `خطای سرور: ${error.status} - ${error.responseText.substring(0, 100)}`;
+                  addReceiverFeedback.text(`خطا: ${errorMsg}`).addClass('text-danger');
+             } else {
+                 addReceiverFeedback.text(`خطا: ${errorMsg}`).addClass('text-danger');
              }
-             addReceiverFeedback.text(`خطا: ${errorMsg}`).addClass('text-danger');
         } finally {
             saveNewReceiverBtn.prop('disabled', false);
         }
@@ -1068,42 +1061,57 @@ $(document).ready(function() {
             }
         });
 
-        // Determine quantity field
-        if (cartonQuantityInput.is(':visible')) {
+        // Determine quantity field based on visibility
+        const isCartonVisible = cartonQuantityInput.is(':visible');
+        if (isCartonVisible) {
             dataToSend['carton_quantity'] = cartonQuantityInput.val();
-            delete dataToSend['gross_weight_kg'];
+             if (!dataToSend['carton_quantity'] || parseInt(dataToSend['carton_quantity']) <= 0) {
+                 submitFeedback.text('خطا: تعداد کارتن باید عدد مثبت باشد.').removeClass('text-info').addClass('text-danger');
+                 submitButton.prop('disabled', false);
+                 return;
+             }
+            delete dataToSend['gross_weight_kg']; // Remove weight field if carton is used
         } else {
             dataToSend['gross_weight_kg'] = grossWeightInput.val();
-            delete dataToSend['carton_quantity'];
+             if (!dataToSend['gross_weight_kg'] || parseFloat(dataToSend['gross_weight_kg']) < 0) {
+                 submitFeedback.text('خطا: وزن ناخالص باید عدد غیرمنفی باشد.').removeClass('text-info').addClass('text-danger');
+                 submitButton.prop('disabled', false);
+                 return;
+             }
+            delete dataToSend['carton_quantity']; // Remove carton field if weight is used
         }
 
-        // Handle Status ID
-        if (calculationDetailsCache && calculationDetailsCache.needs_selection && statusAfterSelect.is(':visible')) {
+        // Handle Status ID based on display/select visibility
+        if (statusAfterSelect.is(':visible')) {
            dataToSend['status_after_select'] = statusAfterSelect.val();
+            // Allow "NULL" string as a valid selection
             if (!dataToSend['status_after_select']) {
                 submitFeedback.text('خطا: لطفاً وضعیت خروجی قطعه را انتخاب کنید.').removeClass('text-info').addClass('text-danger');
                 submitButton.prop('disabled', false);
                 return;
             }
-            delete dataToSend['status_after_id'];
+            delete dataToSend['status_after_id']; // Remove hidden input value
         } else {
              dataToSend['status_after_id'] = statusAfterHidden.val();
-             delete dataToSend['status_after_select'];
-             if (dataToSend['status_after_id'] === 'NULL') dataToSend['status_after_id'] = ''; // Send empty string for NULL
+             delete dataToSend['status_after_select']; // Remove select value
         }
+        // Ensure "NULL" string is handled correctly before sending to API
+        if (dataToSend['status_after_id'] === 'NULL') dataToSend['status_after_id'] = '';
+        if (dataToSend['status_after_select'] === 'NULL') dataToSend['status_after_select'] = '';
+
 
         delete dataToSend['family_id'];
         delete dataToSend['net_weight_kg_display'];
+        // Note: sender_employee_id is not in the form, so it won't be in dataToSend
 
         console.log("Data to send:", dataToSend); // DEBUG
 
         try {
-            // *** Use $.ajax with explicit dataType: 'json' ***
             const recordResponse = await $.ajax({
                 url: apiRecordUrl,
                 type: 'POST',
                 data: dataToSend,
-                dataType: 'json' // Let the global dataFilter handle BOM
+                dataType: 'json'
             });
 
             console.log("API Response Parsed:", recordResponse); // DEBUG
@@ -1112,13 +1120,16 @@ $(document).ready(function() {
                  const logDate = encodeURIComponent(transactionDateInput.val());
                  const message = encodeURIComponent(recordResponse.message);
                  const messageType = 'success';
-                 let redirectUrl = `transactions.php?log_date=${logDate}&page=1&message=${message}&message_type=${messageType}`;
-                 if (!editMode) {
-                     redirectUrl += '&focus_operator=true';
+                 let redirectUrl = `transactions.php?log_date=${logDate}&message=${message}&message_type=${messageType}`;
+                 // Go back to the correct page if editing
+                 if (editMode) {
+                     redirectUrl += `&page=${currentPageNumber}`;
                  } else {
-                     redirectUrl = `transactions.php?log_date=${logDate}&page=${currentPageNumber}&message=${message}&message_type=${messageType}`;
+                     redirectUrl += `&page=1`; // Go to page 1 for new entries
+                     redirectUrl += `&focus_operator=true`; // *** REQ 5: Add focus flag ***
                  }
                   window.location.href = redirectUrl;
+                  return; // Exit function after redirect call
 
             } else {
                  submitFeedback.text(recordResponse.message || 'خطا در ثبت.').removeClass('text-info text-danger').addClass('text-danger');
@@ -1147,7 +1158,7 @@ $(document).ready(function() {
         familySelect.val(itemToEdit.FamilyID);
         await populateParts(itemToEdit.FamilyID, itemToEdit.PartID);
         await filterStations(itemToEdit.FamilyID, itemToEdit.FromStationID, itemToEdit.ToStationID);
-        await populateReceivers(itemToEdit.ReceiverID);
+        await populateReceivers(itemToEdit.ReceiverID); // Load and select receiver
 
         const isCartonEdit = (itemToEdit.FromStationID == PACKAGING_STATION_ID && itemToEdit.ToStationID == CARTON_WAREHOUSE_STATION_ID) ||
                              (itemToEdit.FromStationID == CARTON_WAREHOUSE_STATION_ID && itemToEdit.ToStationID == CUSTOMER_STATION_ID);
@@ -1166,20 +1177,21 @@ $(document).ready(function() {
         calculateNetWeight();
 
         if (itemToEdit.FromStationID == CARTON_WAREHOUSE_STATION_ID && itemToEdit.ToStationID == CUSTOMER_STATION_ID) {
-            senderSelect.val(itemToEdit.SenderEmployeeID || "");
+            // REMOVED: senderSelect.val(itemToEdit.SenderEmployeeID || "");
             receiverSelect.val(itemToEdit.ReceiverID || "");
         } else {
-            senderSelect.val("");
+            // REMOVED: senderSelect.val("");
             receiverSelect.val("");
         }
 
         updateFormVisibility();
-        setTimeout(fetchCalculationDetails, 500);
+        // Delay fetching calculation details slightly to ensure dependent dropdowns are populated
+        setTimeout(fetchCalculationDetails, 300); // Increased delay slightly
     }
 
     async function initializeForm() {
         updatePalletWeight();
-        await populateReceivers();
+        await populateReceivers(); // Populate receivers on initial load
         if (editMode && itemToEdit) {
             await populateFormForEdit();
         } else {
@@ -1188,22 +1200,32 @@ $(document).ready(function() {
                 await populateParts(initialFamilyId);
                 await filterStations(initialFamilyId);
                 await populateStatusDropdown(initialFamilyId);
+                partSelect.prop('disabled', false); // Enable part select if family is pre-selected
+                statusAfterSelect.prop('disabled', false); // Enable status select if family is pre-selected
+                 // Enable station selects if family is pre-selected
+                fromStationSelect.prop('disabled', false);
+                toStationSelect.prop('disabled', false);
             }
             updateFormVisibility();
-            if (fromStationSelect.val() && toStationSelect.val()) {
+            if (fromStationSelect.val() && toStationSelect.val() && partSelect.val()) {
                 fetchCalculationDetails();
             }
-
-            const urlParams = new URLSearchParams(window.location.search);
-            if (urlParams.get('focus_operator') === 'true') {
-                operatorSelect.focus();
-                urlParams.delete('focus_operator');
-                urlParams.delete('message');
-                urlParams.delete('message_type');
-                const newUrl = window.location.pathname + '?' + urlParams.toString().replace(/&$/, '');
-                history.replaceState({}, document.title, newUrl);
-            }
         }
+
+        // *** REQ 5: Logic to focus operator on page load ***
+        const urlParams = new URLSearchParams(window.location.search);
+        if (urlParams.get('focus_operator') === 'true') {
+            operatorSelect.focus();
+            // Clean up the URL
+            urlParams.delete('focus_operator');
+            urlParams.delete('message'); // Also remove message
+            urlParams.delete('message_type'); // Also remove message type
+            // Build new URL string, remove trailing '&' if it exists
+            let newQuery = urlParams.toString().replace(/&$/, '');
+            const newUrl = window.location.pathname + (newQuery ? '?' + newQuery : '');
+            history.replaceState({}, document.title, newUrl);
+        }
+        
         setTimeout(() => { $('#flash-message').alert('close'); }, 5000);
     }
 
@@ -1212,4 +1234,3 @@ $(document).ready(function() {
 
 });
 </script>
-

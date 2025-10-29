@@ -202,7 +202,7 @@ include __DIR__ . '/../../templates/header.php';
                 </div>
             </div>
             <div class="row">
-                 <div class="col-md-3 mb-3">
+                 <div class="col-md-4 mb-3">
                      <label for="family_id" class="form-label">خانواده قطعه *</label>
                      <select id="family_id" name="family_id" class="form-select" required>
                          <option value="">-- انتخاب --</option>
@@ -211,13 +211,13 @@ include __DIR__ . '/../../templates/header.php';
                          <?php endforeach; ?>
                      </select>
                  </div>
-                 <div class="col-md-3 mb-3">
+                 <div class="col-md-4 mb-3">
                       <label for="part_id" class="form-label">قطعه *</label>
                       <select id="part_id" name="part_id" class="form-select" required disabled>
                          <option value="">-- ابتدا خانواده --</option>
                       </select>
                  </div>
-                 <div class="col-md-3 mb-3">
+                 <div class="col-md-4 mb-3">
                     <label for="station_id" class="form-label">انبار *</label>
                     <select id="station_id" name="station_id" class="form-select" required>
                         <option value="">-- انتخاب انبار --</option>
@@ -226,12 +226,6 @@ include __DIR__ . '/../../templates/header.php';
                                 <?php echo htmlspecialchars($station['StationName']); ?>
                             </option>
                         <?php endforeach; ?>
-                    </select>
-                </div>
-                 <div class="col-md-3 mb-3">
-                    <label for="status_after_id" class="form-label">وضعیت قطعه *</label>
-                    <select id="status_after_id" name="status_after_id" class="form-select" required disabled>
-                         <option value="">-- ابتدا خانواده --</option>
                     </select>
                 </div>
             </div>
@@ -249,12 +243,19 @@ include __DIR__ . '/../../templates/header.php';
             <!-- End Current Balances Container -->
 
             <div class="row align-items-end">
+                 <!-- Moved Status Field Here -->
+                 <div class="col-md-4 mb-3">
+                    <label for="status_after_id" class="form-label">وضعیت قطعه *</label>
+                    <select id="status_after_id" name="status_after_id" class="form-select" required disabled>
+                         <option value="">-- ابتدا خانواده --</option>
+                    </select>
+                </div>
                  <div class="col-md-3 mb-3">
                      <label for="quantity_kg" class="form-label" id="quantity_label">مقدار (KG) *</label>
                      <input type="number" step="0.001" id="quantity_kg" name="quantity_kg" class="form-control" placeholder="مقدار اولیه یا مقدار تعدیل" required>
                       <small id="quantity-help" class="form-text text-muted"></small>
                  </div>
-                 <div class="col-md-9 mb-3 text-end">
+                 <div class="col-md-5 mb-3 text-end">
                      <button type="submit" id="submit-button" class="btn <?php echo $editMode ? 'btn-warning' : 'btn-primary'; ?>">
                          <i class="bi <?php echo $editMode ? 'bi-save' : 'bi-check-lg'; ?>"></i> <?php echo $editMode ? 'ذخیره تغییرات' : 'ثبت'; ?>
                      </button>
@@ -294,6 +295,7 @@ include __DIR__ . '/../../templates/header.php';
                              // Display absolute value, determine sign/color from effect
                              $displayQuantity = $isCartonHistory ? abs($quantity) : number_format(abs($quantity), 3);
                              $quantityClass = ($effect > 0) ? 'text-success' : (($effect < 0) ? 'text-danger' : '');
+                             $quantityPrefix = ($effect < 0) ? '-' : (($effect > 0 && $tx['TransactionTypeName'] != 'موجودی اولیه') ? '+' : '');
                              $unitDisplay = $isCartonHistory ? 'کارتن' : 'KG';
                         ?>
                         <tr>
@@ -302,7 +304,7 @@ include __DIR__ . '/../../templates/header.php';
                             <td class="p-2"><?php echo htmlspecialchars($tx['PartName']); ?></td>
                             <td class="p-2"><?php echo htmlspecialchars($tx['StationName']); ?></td>
                             <td class="p-2"><?php echo htmlspecialchars($tx['StatusAfterName'] ?: '-- بدون وضعیت --'); ?></td>
-                            <td class="p-2 fw-bold <?php echo $quantityClass; ?>"><?php echo ($effect < 0 ? '-' : '+') . $displayQuantity; ?></td>
+                            <td class="p-2 fw-bold <?php echo $quantityClass; ?>"><?php echo $quantityPrefix . $displayQuantity; ?></td>
                             <td class="p-2"><?php echo $unitDisplay; ?></td>
                             <td class="p-2 small"><?php echo htmlspecialchars($tx['OperatorName'] ?? '-'); ?></td>
                             <td class="p-2 text-center text-nowrap">
@@ -455,7 +457,13 @@ $(document).ready(function() {
         deleteTransactionIdInput.val('');
     });
 
-    initializeEditMode();
+    // REQ 2: Submit on Enter in quantity field
+    quantityInput.on('keydown', function(e) {
+        if (e.key === 'Enter' || e.keyCode === 13) {
+            e.preventDefault();
+            $('#stocktake-form').trigger('submit');
+        }
+    });
 
     // --- Form Submission ---
     $('#stocktake-form').on('submit', async function(e) {
@@ -477,23 +485,19 @@ $(document).ready(function() {
         }
 
         // Prepare data for record_transaction.php API
-        // API handles the sign based on transaction type effect
         const transactionData = {
             transaction_date: dataToSend['transaction_date'],
             part_id: dataToSend['part_id'],
-            // For stocktake, From and To stations are the same
             from_station_id: stationId,
             to_station_id: stationId,
-            // Gross weight is the absolute quantity, net weight sign determined by API
-            gross_weight_kg: quantity, // Send absolute value
+            gross_weight_kg: quantity, 
             pallet_type_id: null,
             pallet_weight_kg: 0,
-            quantity_kg: quantity, // Send the absolute quantity entered by user (used for carton check in API)
-            // net_weight_kg: is handled by API based on type effect
-            status_after_id: dataToSend['status_after_id'] === 'NULL' ? null : dataToSend['status_after_id'], // Pass selected StatusID or null
+            quantity_kg: quantity, 
+            status_after_id: dataToSend['status_after_id'] === 'NULL' ? null : dataToSend['status_after_id'], 
             operator_employee_id: dataToSend['operator_employee_id'] || null,
-            transaction_type_id: dataToSend['transaction_type_id'], // Pass the type ID
-            transaction_id: dataToSend['transaction_id'] || '', // Include ID for edit (blank for new)
+            transaction_type_id: dataToSend['transaction_type_id'], 
+            transaction_id: dataToSend['transaction_id'] || '', 
         };
         console.log("Data Sent to record_transaction API:", transactionData);
 
@@ -501,9 +505,17 @@ $(document).ready(function() {
             const recordResponse = await $.post(apiRecordUrl, transactionData);
             if (recordResponse.success) {
                 submitFeedback.text(recordResponse.message).removeClass('text-info text-danger').addClass('text-success');
-                const redirectUrl = currentPageNumber > 1 ? `${stocktakePageUrl}?page=${currentPageNumber}` : stocktakePageUrl;
+                
+                // REQ 3: Modify redirect logic
+                let redirectUrl = stocktakePageUrl;
+                if (editMode) {
+                    redirectUrl += `?page=${currentPageNumber}`; // Go back to current page if editing
+                } else {
+                    redirectUrl += `?focus_transaction_type=true`; // Focus type field on new entry
+                }
+
                 setTimeout(() => {
-                    window.location.href = redirectUrl; // Reload current page
+                    window.location.href = redirectUrl; 
                 }, 800);
             } else {
                  submitFeedback.text(recordResponse.message || 'خطا در ثبت.').removeClass('text-info').addClass('text-danger');
@@ -519,42 +531,35 @@ $(document).ready(function() {
 
     async function initializeEditMode() {
         if (!editMode || !itemToEdit) {
-            updateQuantityInput(); // Set initial label/step
-            return;
+            return; // Exit if not in edit mode
         }
 
         transactionIdInput.val(itemToEdit.TransactionID ?? '');
         transactionDateInput.val(itemToEdit.TransactionDateJalali ?? transactionDateInput.val());
         operatorSelect.val(itemToEdit.OperatorEmployeeID ? String(itemToEdit.OperatorEmployeeID) : '');
         stationSelect.val(itemToEdit.StationID ? String(itemToEdit.StationID) : '');
-        quantityInput.val(itemToEdit.Quantity ?? ''); // Quantity is now absolute value
-        updateQuantityInput(); // Update label/step based on loaded station
-
+        quantityInput.val(itemToEdit.Quantity ?? ''); // Quantity is absolute value
+        
         submitButton.removeClass('btn-primary').addClass('btn-warning');
         submitFeedback.text('در حال ویرایش رکورد انتخاب‌شده.').removeClass('text-danger text-success').addClass('text-info');
 
         const familyId = itemToEdit.FamilyID ? String(itemToEdit.FamilyID) : '';
         if (familyId) {
             familySelect.val(familyId);
+            // Wait for parts and statuses to populate before setting their values
             await populateParts(familyId, itemToEdit.PartID ? String(itemToEdit.PartID) : null);
             await populateStatusDropdown(familyId, itemToEdit.StatusAfterID === null ? 'NULL' : String(itemToEdit.StatusAfterID));
-            partSelect.prop('disabled', false);
-            statusSelect.prop('disabled', false);
-            // Ensure NULL is selected correctly
-            if (itemToEdit.StatusAfterID === null) {
-                statusSelect.val('NULL');
-            }
         }
 
         transactionTypeSelect.val(itemToEdit.TransactionTypeID ? String(itemToEdit.TransactionTypeID) : '');
+        
+        // Trigger necessary updates after populating
+        updateQuantityInput(); // Update label/step based on loaded station
         transactionTypeSelect.trigger('change'); // Update help text and load balance
-
-        setTimeout(checkAndLoadBalances, 150);
     }
 
     // --- Helper Functions ---
     async function populateParts(familyId, selectedPartId = null) {
-        // ... (same as before) ...
         partSelect.html('<option value="">در حال بارگذاری...</option>');
         try {
             const response = await $.getJSON('<?php echo BASE_URL; ?>api/api_get_parts_by_family.php', { family_id: familyId });
@@ -577,7 +582,6 @@ $(document).ready(function() {
     }
 
     async function populateStatusDropdown(familyId, selectedStatusId = null) {
-        // ... (same as before, includes NULL option) ...
         statusSelect.html('<option value="">در حال بارگذاری...</option>').prop('disabled', true);
         if (!familyId) {
             statusSelect.html('<option value="">-- ابتدا خانواده --</option>');
@@ -592,13 +596,12 @@ $(document).ready(function() {
                     statusSelect.append($('<option>', { value: status.StatusID, text: status.StatusName }));
                 });
                 statusSelect.prop('disabled', false);
-                // Correctly handle selecting NULL or a specific ID
                 if (selectedStatusId !== null && selectedStatusId !== undefined) {
                     statusSelect.val(selectedStatusId === null ? 'NULL' : String(selectedStatusId));
                 }
             } else {
                  statusSelect.append('<option value="" disabled>وضعیتی یافت نشد</option>');
-                 statusSelect.prop('disabled', false); // Enable even if empty, allowing "بدون وضعیت"
+                 statusSelect.prop('disabled', false); 
             }
         } catch (error) {
             console.error("Error fetching statuses:", error);
@@ -651,11 +654,12 @@ $(document).ready(function() {
                 end_date: dateJalali
             });
              balanceTableBody.empty();
-             if (response.success && response.data && response.data.length > 0) {
+             if (response.success && response.data && Array.isArray(response.data)) {
                  let hasBalance = false;
                  response.data.forEach(item => {
+                      // API returns BalanceValue (in older version)
                       const balanceValue = item.BalanceValue;
-                      // Only show non-zero balances
+                      
                       if (Math.abs(balanceValue) > (isCarton ? 0 : 0.0001)) {
                           hasBalance = true;
                           const formattedBalance = isCarton ? parseInt(balanceValue) : parseFloat(balanceValue).toFixed(3);
@@ -678,7 +682,27 @@ $(document).ready(function() {
 
     // --- Initial Load ---
     setTimeout(() => { $('#flash-message').alert('close'); }, 5000);
-    // Trigger station change on load to set initial quantity label/step
-    stationSelect.trigger('change');
+
+    // Call initialize for edit mode
+    // This will populate fields if in edit mode
+    initializeEditMode();
+    
+    // Set initial quantity label/step (if not in edit mode, this sets it)
+    if (!editMode) {
+        updateQuantityInput();
+    }
+    
+    // REQ 3: Focus logic on page load
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.get('focus_transaction_type') === 'true') {
+        transactionTypeSelect.focus();
+        // Clean up the URL
+        urlParams.delete('focus_transaction_type');
+        let newQuery = urlParams.toString().replace(/&$/, '');
+        const newUrl = window.location.pathname + (newQuery ? '?' + newQuery : '');
+        history.replaceState({}, document.title, newUrl);
+    }
 });
 </script>
+
+

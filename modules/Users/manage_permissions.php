@@ -55,6 +55,8 @@ $permissions_structure = [
             'inventory.view' => 'مشاهده داشبورد موجودی', // New
             'inventory.snapshot' => 'ثبت عکس لحظه‌ای موجودی', // New
             'inventory.history' => 'مشاهده تاریخچه عکس‌های لحظه‌ای', // New
+            'misc.view' => 'مشاهده انبار متفرقه',
+            'misc.manage' => 'مدیریت انبار متفرقه (تعاریف، تراکنش)'
         ]
     ],
     'users' => [
@@ -138,8 +140,8 @@ include __DIR__ . '/../../templates/header.php';
                 <fieldset class="mb-4">
                     <legend class="h6 mb-3 p-2 bg-light rounded"><?php echo htmlspecialchars($module_data['label']); ?></legend>
                     <div class="list-group">
-                        <?php foreach ($module_data['permissions'] as $permission_key => $permission_label): ?>
-                             <?php $full_key = $module_key . '.' . $permission_key; ?>
+                        <?php foreach ($module_data['permissions'] as $permission_key_suffix => $permission_label): ?>
+                             <?php $full_key = $module_key . '.' . $permission_key_suffix; ?>
                             <label class="list-group-item">
                                 <input class="form-check-input me-2" type="checkbox" name="permissions[]" value="<?php echo $full_key; ?>" <?php echo in_array($full_key, $role_permissions) ? 'checked' : ''; ?>>
                                 <?php echo htmlspecialchars($permission_label); ?>
@@ -155,3 +157,4 @@ include __DIR__ . '/../../templates/header.php';
 </div>
 <?php endif; ?>
 <?php include __DIR__ . '/../../templates/footer.php'; ?>
+

@@ -4,7 +4,7 @@ require_once __DIR__ . '/../config/init.php';
 
 $response = ['success' => false, 'message' => ''];
 
-if (!has_permission('warehouse.view')) { // Or a specific snapshot permission
+if (!has_permission('warehouse.inventory.snapshot')) { // Use the specific permission
     http_response_code(403);
     $response['message'] = 'شما مجوز ثبت عکس لحظه‌ای موجودی را ندارید.';
     echo json_encode($response, JSON_UNESCAPED_UNICODE); exit;
@@ -17,13 +17,22 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 }
 
 try {
-    $family_id = filter_input(INPUT_POST, 'family_id', FILTER_VALIDATE_INT);
+    $family_id = filter_input(INPUT_POST, 'family_id', FILTER_VALIDATE_INT) ?: null;
     $part_id = filter_input(INPUT_POST, 'part_id', FILTER_VALIDATE_INT) ?: null;
+    $status_id_str = $_POST['status_id'] ?? null; // Get the status filter
     $inventory_data_json = $_POST['inventory_data'] ?? null;
     $user_id = $_SESSION['user_id'] ?? null;
 
-    if (!$family_id || !$inventory_data_json || !$user_id) {
-        throw new Exception('اطلاعات ارسالی برای ثبت ناقص است (خانواده، کاربر یا داده‌های موجودی).');
+    if (!$inventory_data_json || !$user_id) {
+        throw new Exception('اطلاعات ارسالی برای ثبت ناقص است (کاربر یا داده‌های موجودی).');
+    }
+    
+    // Determine the status ID to store (can be null)
+    $status_id = null;
+    if ($status_id_str === 'NULL') {
+        $status_id = null;
+    } elseif (is_numeric($status_id_str)) {
+        $status_id = (int)$status_id_str;
     }
 
     // Validate JSON data
@@ -36,6 +45,7 @@ try {
         'RecordedByUserID' => $user_id,
         'FilterFamilyID' => $family_id,
         'FilterPartID' => $part_id,
+        'FilterStatusID' => $status_id, // Store the filtered status ID (can be null)
         'InventoryData' => $inventory_data_json // Store the original JSON string
     ];
 

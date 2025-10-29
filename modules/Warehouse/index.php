@@ -67,6 +67,21 @@ include __DIR__ . '/../../templates/header.php';
     </div>
     <?php endif; ?>
 
+    <!-- افزودن کارت انبار متفرقه -->
+    <?php if (has_permission('warehouse.misc.view')): ?>
+    <div class="col">
+        <div class="card h-100 module-card shadow-sm">
+            <a href="misc_index.php">
+                <div class="card-body">
+                    <div class="icon mb-3"><i class="bi bi-bookshelf"></i></div>
+                    <h5 class="card-title">انبار متفرقه</h5>
+                    <p class="card-text">مدیریت مواد مصرفی، شیمیایی، کارتن‌ها و...</p>
+                </div>
+            </a>
+        </div>
+    </div>
+    <?php endif; ?>
+
 
 </div>
 

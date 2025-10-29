@@ -3,6 +3,9 @@ require_once __DIR__ . '/../../config/init.php';
 if (!has_permission('warehouse.view')) { die('شما مجوز دسترسی به این صفحه را ندارید.'); }
 
 $part_families = find_all($pdo, "SELECT FamilyID, FamilyName FROM tbl_part_families ORDER BY FamilyName");
+// --- NEW: Fetch statuses for the new filter ---
+$statuses = find_all($pdo, "SELECT StatusID, StatusName FROM tbl_part_statuses ORDER BY StatusName");
+
 $pageTitle = "داشبورد موجودی انبار";
 include __DIR__ . '/../../templates/header.php';
 ?>
@@ -20,9 +23,9 @@ include __DIR__ . '/../../templates/header.php';
         <form id="inventory-filter-form">
             <div class="row align-items-end">
                  <div class="col-md-4 mb-3">
-                     <label for="family_id" class="form-label">خانواده قطعه *</label>
-                     <select class="form-select" id="family_id" name="family_id" required>
-                         <option value="">-- انتخاب کنید --</option>
+                     <label for="family_id" class="form-label">خانواده قطعه (اختیاری)</label>
+                     <select class="form-select" id="family_id" name="family_id">
+                         <option value="">-- همه خانواده‌ها --</option>
                          <?php foreach ($part_families as $family): ?>
                              <option value="<?php echo $family['FamilyID']; ?>"><?php echo htmlspecialchars($family['FamilyName']); ?></option>
                          <?php endforeach; ?>
@@ -34,7 +37,17 @@ include __DIR__ . '/../../templates/header.php';
                         <option value="">-- همه قطعات خانواده --</option>
                     </select>
                 </div>
-                <div class="col-md-auto mb-3">
+                 <div class="col-md-4 mb-3">
+                    <label for="status_filter_id" class="form-label">وضعیت فعلی (اختیاری)</label>
+                    <select id="status_filter_id" name="status_id" class="form-select">
+                        <option value="">-- همه وضعیت‌ها --</option>
+                        <?php foreach ($statuses as $status): ?>
+                            <option value="<?php echo $status['StatusID']; ?>"><?php echo htmlspecialchars($status['StatusName']); ?></option>
+                        <?php endforeach; ?>
+                         <option value="NULL">-- بدون وضعیت --</option>
+                    </select>
+                </div>
+                <div class="col-md-12 text-end mb-3">
                     <button type="submit" class="btn btn-primary"><i class="bi bi-eye-fill"></i> نمایش موجودی فعلی</button>
                 </div>
             </div>
@@ -73,11 +86,12 @@ include __DIR__ . '/../../templates/header.php';
                         <th class="p-2">کاربر</th>
                         <th class="p-2">فیلتر خانواده</th>
                         <th class="p-2">فیلتر قطعه</th>
+                        <th class="p-2">فیلتر وضعیت</th>
                         <th class="p-2">عملیات</th>
                     </tr>
                 </thead>
                 <tbody id="snapshot-history-body">
-                    <tr><td colspan="5" class="text-center p-3 text-muted">در حال بارگذاری تاریخچه...</td></tr>
+                    <tr><td colspan="6" class="text-center p-3 text-muted">در حال بارگذاری تاریخچه...</td></tr>
                 </tbody>
             </table>
         </div>
@@ -87,22 +101,27 @@ include __DIR__ . '/../../templates/header.php';
     </div>
 </div>
 
+<!-- Snapshot Details Modal -->
 <div class="modal fade" id="snapshotDetailsModal" tabindex="-1">
   <div class="modal-dialog modal-lg modal-dialog-scrollable">
     <div class="modal-content">
       <div class="modal-header">
-        <h5 class="modal-title">جزئیات موجودی ثبت شده</h5>
+        <h5 class="modal-title" id="snapshot-modal-title">جزئیات موجودی ثبت شده</h5>
         <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
       </div>
       <div class="modal-body" id="snapshotDetailsBody">
+        <!-- Content loaded by JS -->
         <div class="text-center p-5"><div class="spinner-border"></div></div>
       </div>
       <div class="modal-footer">
-        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">بستن</button>
+        <!-- Print button added -->
+        <button type="button" class="btn btn-secondary" id="print-snapshot-btn"><i class="bi bi-printer"></i> چاپ</button>
+        <button type="button" class="btn btn-light" data-bs-dismiss="modal">بستن</button>
       </div>
     </div>
   </div>
 </div>
+<!-- End Snapshot Details Modal -->
 
 <div class="modal fade" id="deleteSnapshotConfirmModal" tabindex="-1">
   <div class="modal-dialog">
@@ -123,6 +142,88 @@ include __DIR__ . '/../../templates/header.php';
   </div>
 </div>
 
+<!-- Print-specific Styles -->
+<style>
+@media print {
+    body * {
+        visibility: hidden;
+    }
+    #snapshotDetailsModal .modal-content,
+    #snapshotDetailsModal .modal-body,
+    #snapshotDetailsModal .modal-body * {
+        visibility: visible;
+    }
+    #snapshotDetailsModal {
+        position: absolute;
+        left: 0;
+        top: 0;
+        margin: 0;
+        padding: 0;
+        width: 100%;
+        height: 100%;
+        overflow: visible !important;
+        display: block !important; /* Force modal to display */
+    }
+    #snapshotDetailsModal .modal-dialog {
+        width: 100% !important;
+        max-width: 100% !important;
+        margin: 0 !important;
+    }
+    #snapshotDetailsModal .modal-content {
+        border: none !important;
+        box-shadow: none !important;
+    }
+    #snapshotDetailsModal .modal-header,
+    #snapshotDetailsModal .modal-footer {
+        display: none !important; /* Hide modal header/footer when printing */
+    }
+    #snapshotDetailsModal .modal-body {
+        padding: 0.5cm !important;
+        font-size: 9pt; /* Smaller font for print */
+    }
+    #snapshot-modal-title-print { /* Use this ID for the printable title */
+        visibility: visible;
+        display: block;
+        font-size: 14pt;
+        font-weight: bold;
+        text-align: center;
+        margin-bottom: 10px;
+    }
+    #snapshot-modal-filters-print { /* Use this ID for printable filters */
+        visibility: visible;
+        display: block;
+        font-size: 8pt;
+        text-align: center;
+        color: #555;
+        margin-bottom: 15px;
+    }
+    .table {
+        font-size: 8pt !important; /* Smaller table font for print */
+    }
+    .table th, .table td {
+        padding: 4px !important;
+        border: 1px solid #ccc !important;
+    }
+    .table thead th {
+        background-color: #f0f0f0 !important;
+        -webkit-print-color-adjust: exact;
+    }
+     .table tfoot td {
+        background-color: #f9f9f9 !important;
+        -webkit-print-color-adjust: exact;
+    }
+    .table-primary {
+        background-color: #cfe2ff !important; /* Approximate color */
+        -webkit-print-color-adjust: exact;
+    }
+    @page {
+        size: A4 portrait;
+        margin: 1.5cm;
+    }
+}
+</style>
+
+
 <?php include __DIR__ . '/../../templates/footer.php'; ?>
 
 <script>
@@ -133,6 +234,7 @@ $(document).ready(function() {
     const apiDeleteSnapshotUrl = '<?php echo BASE_URL; ?>api/api_delete_inventory_snapshot.php';
     const familySelect = $('#family_id');
     const partSelect = $('#part_id');
+    const statusSelect = $('#status_filter_id'); // New status filter
     const resultContainer = $('#result-container');
     const loader = $('#loader');
     const inventoryResultArea = $('#inventory-result-area');
@@ -141,7 +243,9 @@ $(document).ready(function() {
     const snapshotHistoryBody = $('#snapshot-history-body');
     const snapshotPaginationContainer = $('#snapshot-pagination-container');
     const snapshotPaginationUl = $('#snapshot-pagination-ul');
+    const snapshotDetailsModal = $('#snapshotDetailsModal');
     const snapshotDetailsModalBody = $('#snapshotDetailsBody');
+    const snapshotModalTitle = $('#snapshot-modal-title');
     const snapshotGlobalFeedback = $('#snapshot-global-feedback'); // For delete success message
 
     let currentInventoryData = null; // Holds the data fetched for snapshotting
@@ -166,12 +270,13 @@ $(document).ready(function() {
                     }
                 })
                 .fail(function() { partSelect.html('<option value="">خطا در بارگذاری</option>'); });
-        } else { partSelect.html('<option value="">-- ابتدا خانواده --</option>'); }
+        } else { partSelect.html('<option value="">-- ابتدا خانواده را انتخاب کنید --</option>'); }
     });
 
     // --- Form Submission: Fetch and Display Inventory ---
     $('#inventory-filter-form').on('submit', function(e) {
         e.preventDefault();
+        
         resultContainer.show();
         inventoryResultArea.hide(); // Hide result area until data is ready
         loader.show();
@@ -185,48 +290,81 @@ $(document).ready(function() {
                 inventoryResultArea.empty();
                 if (response.success && response.data && response.data.length > 0) {
                     currentInventoryData = response.data; // Store full data for snapshot
+                    
                     let tableHtml = `<table class="table table-sm table-bordered text-center">
-                        <thead><tr class="table-light"><th>قطعه</th><th>وضعیت خروجی</th><th>موجودی فعلی (KG)</th></tr></thead>
+                        <thead><tr class="table-light">
+                            <th>قطعه</th>
+                            <th>وضعیت خروجی</th>
+                            <th>موجودی (KG)</th>
+                            <th>موجودی (کارتن)</th>
+                        </tr></thead>
                         <tbody>`;
-                    let totalsByStatus = {};
-                    let grandTotal = 0; // Grand total KG
-                    let hasNonZeroBalance = false; // Flag to check if any balance is non-zero
+                    let totalsByStatusKG = {};
+                    let totalsByStatusCarton = {};
+                    let grandTotalKG = 0;
+                    let grandTotalCarton = 0;
+                    let hasNonZeroBalance = false;
 
                     response.data.forEach(item => {
-                        const statusDisplay = item.StatusName || '-- بدون وضعیت --'; // Use StatusName from API
-                        const balance = parseFloat(item.CurrentBalanceKG).toFixed(3);
-                        const balanceNum = parseFloat(item.CurrentBalanceKG); // Numeric balance
-
-                        // Only display rows with non-zero balance
-                        if (Math.abs(balanceNum) > 0.0001) { // Use a small threshold for float comparison
+                        const statusDisplay = item.StatusName || '-- بدون وضعیت --';
+                        const balanceNumKG = parseFloat(item.CurrentBalanceKG);
+                        const balanceNumCarton = parseInt(item.CurrentBalanceCarton);
+                        
+                        if (Math.abs(balanceNumKG) > 0.0001 || Math.abs(balanceNumCarton) > 0) {
                             hasNonZeroBalance = true;
                             tableHtml += `<tr>
-                                <td>${item.PartName} (${item.PartCode})</td>
+                                <td>${item.PartName}</td>
                                 <td>${statusDisplay}</td>
-                                <td>${balance}</td>
+                                <td>${balanceNumKG.toFixed(3)}</td>
+                                <td>${balanceNumCarton}</td>
                             </tr>`;
-                            totalsByStatus[statusDisplay] = (totalsByStatus[statusDisplay] || 0) + balanceNum;
-                            grandTotal += balanceNum;
+                            
+                            totalsByStatusKG[statusDisplay] = (totalsByStatusKG[statusDisplay] || 0) + balanceNumKG;
+                            grandTotalKG += balanceNumKG;
+                            totalsByStatusCarton[statusDisplay] = (totalsByStatusCarton[statusDisplay] || 0) + balanceNumCarton;
+                            grandTotalCarton += balanceNumCarton;
                         }
                     });
 
-                    // Check if any non-zero balances were found
                     if (!hasNonZeroBalance) {
                         inventoryResultArea.html('<p class="text-center text-muted">موجودی برای فیلتر انتخابی صفر است یا یافت نشد.</p>').show();
-                        recordSnapshotBtn.prop('disabled', true); // Disable snapshot if empty
-                        currentInventoryData = null; // Clear data if empty
-                        return; // Exit early
+                        recordSnapshotBtn.prop('disabled', true);
+                        currentInventoryData = null;
+                        return;
                     }
 
                     tableHtml += `</tbody><tfoot class="table-light fw-bold">`;
-                    Object.keys(totalsByStatus).sort().forEach(status => {
-                        // Only show totals for statuses that actually appeared with non-zero balance
-                        if (Math.abs(totalsByStatus[status]) > 0.0001) {
-                             tableHtml += `<tr><td colspan="2" class="text-end pe-3">جمع وضعیت "${status}":</td><td>${totalsByStatus[status].toFixed(3)} KG</td></tr>`;
+                    
+                    Object.keys(totalsByStatusKG).sort().forEach(status => {
+                        if (Math.abs(totalsByStatusKG[status]) > 0.0001) {
+                             tableHtml += `<tr>
+                                 <td colspan="2" class="text-end pe-3">جمع (KG) وضعیت "${status}":</td>
+                                 <td>${totalsByStatusKG[status].toFixed(3)}</td>
+                                 <td>-</td>
+                             </tr>`;
                         }
                     });
-                     // Add Grand Total row
-                     tableHtml += `<tr class="table-primary"><td colspan="2" class="text-end pe-3">جمع کل موجودی:</td><td>${grandTotal.toFixed(3)} KG</td></tr>`;
+                     tableHtml += `<tr class="table-primary">
+                         <td colspan="2" class="text-end pe-3">جمع کل موجودی (KG):</td>
+                         <td>${grandTotalKG.toFixed(3)}</td>
+                         <td>-</td>
+                     </tr>`;
+
+                     Object.keys(totalsByStatusCarton).sort().forEach(status => {
+                        if (Math.abs(totalsByStatusCarton[status]) > 0) {
+                             tableHtml += `<tr>
+                                 <td colspan="2" class="text-end pe-3">جمع (کارتن) وضعیت "${status}":</td>
+                                 <td>-</td>
+                                 <td>${totalsByStatusCarton[status]}</td>
+                             </tr>`;
+                        }
+                    });
+                     tableHtml += `<tr class="table-primary">
+                         <td colspan="2" class="text-end pe-3">جمع کل موجودی (کارتن):</td>
+                         <td>-</td>
+                         <td>${grandTotalCarton}</td>
+                     </tr>`;
+
                      tableHtml += `</tfoot></table>`;
                     inventoryResultArea.html(tableHtml).show();
                     recordSnapshotBtn.prop('disabled', false); // Enable snapshot
@@ -249,7 +387,7 @@ $(document).ready(function() {
             });
     });
 
-    // --- Record Snapshot Button Logic ---
+    // --- Record Snapshot Button Logic (Updated) ---
     recordSnapshotBtn.on('click', function() {
         if (!currentInventoryData || currentInventoryData.length === 0) {
             alert('ابتدا موجودی را نمایش دهید یا داده‌ای برای ثبت وجود ندارد.');
@@ -259,9 +397,9 @@ $(document).ready(function() {
         snapshotFeedback.text('در حال ثبت عکس لحظه‌ای...').removeClass('text-success text-danger').addClass('text-info');
 
         const snapshotData = {
-            family_id: familySelect.val(),
+            family_id: familySelect.val() || null,
             part_id: partSelect.val() || null,
-            // Send the raw data received from API (which includes StatusName)
+            status_id: statusSelect.val() || null,
             inventory_data: JSON.stringify(currentInventoryData)
         };
 
@@ -280,20 +418,19 @@ $(document).ready(function() {
                  console.error("Snapshot Record Error:", jqXHR.status, jqXHR.statusText, jqXHR.responseText);
             })
             .always(function() {
-                 // Re-enable button only if inventory is still displayed
                  if (inventoryResultArea.is(':visible') && inventoryResultArea.find('table').length > 0) {
                      recordSnapshotBtn.prop('disabled', false).html('<i class="bi bi-camera-fill"></i> ثبت لحظه‌ای موجودی');
                  } else {
-                     recordSnapshotBtn.prop('disabled', true).html('<i class="bi bi-camera-fill"></i> ثبت لحظه‌ای موجودی'); // Keep disabled if no results shown
+                     recordSnapshotBtn.prop('disabled', true).html('<i class="bi bi-camera-fill"></i> ثبت لحظه‌ای موجودی');
                  }
             });
     });
 
 
-    // --- Load Snapshot History Function ---
+    // --- Load Snapshot History Function (Updated) ---
     function loadSnapshotHistory(page = 1) {
         currentHistoryPage = page;
-        snapshotHistoryBody.html('<tr><td colspan="5" class="text-center p-3 text-muted">در حال بارگذاری...</td></tr>');
+        snapshotHistoryBody.html('<tr><td colspan="6" class="text-center p-3 text-muted">در حال بارگذاری...</td></tr>');
         snapshotPaginationContainer.hide();
         snapshotPaginationUl.empty();
 
@@ -314,8 +451,9 @@ $(document).ready(function() {
                         const row = `<tr>
                             <td class="p-2">${snap.SnapshotTimestampJalali || '-'}</td>
                             <td class="p-2">${snap.RecordedByUsername || '-'}</td>
-                            <td class="p-2">${snap.FilterFamilyName || '-'}</td>
+                            <td class="p-2">${snap.FilterFamilyName || 'همه'}</td>
                             <td class="p-2">${snap.FilterPartName || 'همه'}</td>
+                            <td class="p-2">${snap.FilterStatusName || 'همه'}</td>
                             <td class="p-2">
                                 <button class="btn btn-info btn-sm view-snapshot-details py-0 px-1"
                                         data-snapshot-id="${snap.SnapshotID}"
@@ -329,20 +467,19 @@ $(document).ready(function() {
                         snapshotHistoryBody.append(row);
                     });
 
-                    // Render Pagination
                     if (response.pagination && response.pagination.total_pages > 1) {
                         renderPagination(response.pagination.current_page, response.pagination.total_pages);
                         snapshotPaginationContainer.show();
                     }
 
                 } else if (response.success) {
-                    snapshotHistoryBody.html('<tr><td colspan="5" class="text-center p-3 text-muted">هیچ سابقه‌ای یافت نشد.</td></tr>');
+                    snapshotHistoryBody.html('<tr><td colspan="6" class="text-center p-3 text-muted">هیچ سابقه‌ای یافت نشد.</td></tr>');
                 } else {
-                     snapshotHistoryBody.html(`<tr><td colspan="5" class="text-center p-3 text-warning">${response.message || 'خطا در بارگذاری'}</td></tr>`);
+                     snapshotHistoryBody.html(`<tr><td colspan="6" class="text-center p-3 text-warning">${response.message || 'خطا در بارگذاری'}</td></tr>`);
                 }
             })
             .fail(function() {
-                snapshotHistoryBody.html('<tr><td colspan="5" class="text-center p-3 text-danger">خطا در بارگذاری تاریخچه.</td></tr>');
+                snapshotHistoryBody.html('<tr><td colspan="6" class="text-center p-3 text-danger">خطا در بارگذاری تاریخچه.</td></tr>');
             });
     }
 
@@ -356,23 +493,17 @@ $(document).ready(function() {
         };
 
         snapshotPaginationUl.append(createPageItem(currentPage - 1, 'قبلی', currentPage <= 1));
-
-        // Simplified pagination links (show current, prev, next, first, last)
          if (currentPage > 1) {
             snapshotPaginationUl.append(createPageItem(1, '1'));
-            if (currentPage > 3) snapshotPaginationUl.append($('<li>').addClass('page-item disabled').html('<span class="page-link">...</span>'));
+            if (currentPage > 3) snapshotPaginationUl.append($('<li>').addClass('page-item disabled').html('<span class="page-link">...</span></li>'));
         }
         if (currentPage > 2) snapshotPaginationUl.append(createPageItem(currentPage - 1, currentPage - 1));
-
         snapshotPaginationUl.append(createPageItem(currentPage, currentPage, false, true)); // Current page
-
         if (currentPage < totalPages -1) snapshotPaginationUl.append(createPageItem(currentPage + 1, currentPage + 1));
         if (currentPage < totalPages) {
-             if (currentPage < totalPages - 2) snapshotPaginationUl.append($('<li>').addClass('page-item disabled').html('<span class="page-link">...</span>'));
+             if (currentPage < totalPages - 2) snapshotPaginationUl.append($('<li>').addClass('page-item disabled').html('<span class="page-link">...</span></li>'));
              snapshotPaginationUl.append(createPageItem(totalPages, totalPages));
         }
-
-
         snapshotPaginationUl.append(createPageItem(currentPage + 1, 'بعدی', currentPage >= totalPages));
     }
 
@@ -385,66 +516,93 @@ $(document).ready(function() {
         }
     });
 
-    // --- Snapshot Details Modal Logic ---
+    // --- Snapshot Details Modal Logic (Updated for Print) ---
     $(document).on('click', '.view-snapshot-details', function() {
         const snapshotId = $(this).data('snapshot-id');
+        snapshotModalTitle.text('جزئیات موجودی ثبت شده'); // Reset title
         snapshotDetailsModalBody.html('<div class="text-center p-5"><div class="spinner-border"></div></div>');
 
         $.getJSON(apiGetSnapshotHistoryUrl, { snapshot_id: snapshotId })
             .done(function(response) {
                 if (response.success && response.data && response.data.InventoryData) {
-                    try {
-                        const inventoryData = JSON.parse(response.data.InventoryData); // This contains StatusName
-                        let tableHtml = `<p><strong>تاریخ ثبت:</strong> ${response.data.SnapshotTimestampJalali}</p>
-                                         <p><strong>کاربر:</strong> ${response.data.RecordedByUsername}</p>
-                                         <p><strong>فیلتر:</strong> خانواده (${response.data.FilterFamilyName}), قطعه (${response.data.FilterPartName || 'همه'})</p>
-                                         <table class="table table-sm table-bordered text-center">
-                                         <thead><tr class="table-light"><th>قطعه</th><th>وضعیت خروجی</th><th>موجودی ثبت شده (KG)</th></tr></thead>
+                    const snapData = response.data;
+                    const inventoryData = JSON.parse(snapData.InventoryData);
+                    
+                    // --- Create printable header ---
+                    let printHeader = `
+                        <div id="snapshot-modal-title-print" class="report-title-print">گزارش لحظه‌ای موجودی</div>
+                        <div id="snapshot-modal-filters-print" class="text-muted small">
+                            <strong>تاریخ ثبت:</strong> ${snapData.SnapshotTimestampJalali} |
+                            <strong>کاربر:</strong> ${snapData.RecordedByUsername} |
+                            <strong>فیلترها:</strong>
+                            خانواده (${snapData.FilterFamilyName || 'همه'}),
+                            قطعه (${snapData.FilterPartName || 'همه'}),
+                            وضعیت (${snapData.FilterStatusName || 'همه'})
+                        </div>`;
+                    
+                    // --- Create table ---
+                    let tableHtml = `<table class="table table-sm table-bordered text-center">
+                                         <thead><tr class="table-light">
+                                             <th>قطعه</th>
+                                             <th>وضعیت خروجی</th>
+                                             <th>موجودی (KG)</th>
+                                             <th>موجودی (کارتن)</th>
+                                         </tr></thead>
                                          <tbody>`;
-                        let totalsByStatus = {};
-                        let grandTotal = 0;
-                        let hasNonZeroBalanceModal = false;
+                    let totalsByStatusKG = {};
+                    let totalsByStatusCarton = {};
+                    let grandTotalKG = 0;
+                    let grandTotalCarton = 0;
+                    let hasNonZeroBalanceModal = false;
 
-                        inventoryData.forEach(item => {
-                            const statusDisplay = item.StatusName || '-- بدون وضعیت --'; // Use StatusName from stored JSON
-                            const balance = parseFloat(item.CurrentBalanceKG).toFixed(3);
-                            const balanceNum = parseFloat(item.CurrentBalanceKG);
-                            // Only display rows with non-zero balance in modal as well
-                            if (Math.abs(balanceNum) > 0.0001) {
-                                hasNonZeroBalanceModal = true;
-                                tableHtml += `<tr>
-                                    <td>${item.PartName} (${item.PartCode})</td>
-                                    <td>${statusDisplay}</td>
-                                    <td>${balance}</td>
-                                </tr>`;
-                                totalsByStatus[statusDisplay] = (totalsByStatus[statusDisplay] || 0) + balanceNum;
-                                grandTotal += balanceNum;
-                            }
-                        });
+                    inventoryData.forEach(item => {
+                        const statusDisplay = item.StatusName || '-- بدون وضعیت --';
+                        const balanceNumKG = parseFloat(item.CurrentBalanceKG);
+                        const balanceNumCarton = parseInt(item.CurrentBalanceCarton);
+                        
+                        if (Math.abs(balanceNumKG) > 0.0001 || Math.abs(balanceNumCarton) > 0) {
+                            hasNonZeroBalanceModal = true;
+                            tableHtml += `<tr>
+                                <td>${item.PartName}</td>
+                                <td>${statusDisplay}</td>
+                                <td>${balanceNumKG.toFixed(3)}</td>
+                                <td>${balanceNumCarton}</td>
+                            </tr>`;
+                            totalsByStatusKG[statusDisplay] = (totalsByStatusKG[statusDisplay] || 0) + balanceNumKG;
+                            grandTotalKG += balanceNumKG;
+                            totalsByStatusCarton[statusDisplay] = (totalsByStatusCarton[statusDisplay] || 0) + balanceNumCarton;
+                            grandTotalCarton += balanceNumCarton;
+                        }
+                    });
 
-                         if (!hasNonZeroBalanceModal) {
-                              tableHtml += `<tr><td colspan="3" class="text-muted text-center p-3">موجودی ثبت شده برای تمام اقلام صفر بوده است.</td></tr>`;
-                         }
+                     if (!hasNonZeroBalanceModal) {
+                          tableHtml += `<tr><td colspan="4" class="text-muted text-center p-3">موجودی ثبت شده برای تمام اقلام صفر بوده است.</td></tr>`;
+                     }
+                     tableHtml += `</tbody>`;
 
-                         tableHtml += `</tbody>`;
-
-                         // Only show footer if there were non-zero items
-                         if (hasNonZeroBalanceModal) {
-                             tableHtml += `<tfoot class="table-light fw-bold">`;
-                             Object.keys(totalsByStatus).sort().forEach(status => {
-                                  if (Math.abs(totalsByStatus[status]) > 0.0001) {
-                                     tableHtml += `<tr><td colspan="2" class="text-end pe-3">جمع وضعیت "${status}":</td><td>${totalsByStatus[status].toFixed(3)} KG</td></tr>`;
-                                  }
-                              });
-                              tableHtml += `<tr class="table-primary"><td colspan="2" class="text-end pe-3">جمع کل موجودی:</td><td>${grandTotal.toFixed(3)} KG</td></tr>`;
-                              tableHtml += `</tfoot>`;
-                         }
-                         tableHtml += `</table>`;
-                        snapshotDetailsModalBody.html(tableHtml);
-                    } catch (e) {
-                         snapshotDetailsModalBody.html('<div class="alert alert-danger">خطا در پردازش داده‌های ذخیره شده موجودی.</div>');
-                         console.error("Error parsing snapshot JSON:", e);
-                    }
+                     if (hasNonZeroBalanceModal) {
+                         tableHtml += `<tfoot class="table-light fw-bold">`;
+                         Object.keys(totalsByStatusKG).sort().forEach(status => {
+                              if (Math.abs(totalsByStatusKG[status]) > 0.0001) {
+                                 tableHtml += `<tr><td colspan="2" class="text-end pe-3">جمع (KG) وضعیت "${status}":</td><td>${totalsByStatusKG[status].toFixed(3)}</td><td>-</td></tr>`;
+                              }
+                          });
+                          tableHtml += `<tr class="table-primary"><td colspan="2" class="text-end pe-3">جمع کل (KG):</td><td>${grandTotalKG.toFixed(3)}</td><td>-</td></tr>`;
+                         
+                          Object.keys(totalsByStatusCarton).sort().forEach(status => {
+                              if (Math.abs(totalsByStatusCarton[status]) > 0) {
+                                 tableHtml += `<tr><td colspan="2" class="text-end pe-3">جمع (کارتن) وضعیت "${status}":</td><td>-</td><td>${totalsByStatusCarton[status]}</td></tr>`;
+                              }
+                          });
+                          tableHtml += `<tr class="table-primary"><td colspan="2" class="text-end pe-3">جمع کل (کارتن):</td><td>-</td><td>${grandTotalCarton}</td></tr>`;
+                          
+                          tableHtml += `</tfoot>`;
+                     }
+                     tableHtml += `</table>`;
+                     
+                    // Combine header and table for modal body
+                    snapshotDetailsModalBody.html(printHeader + tableHtml);
+                    snapshotModalTitle.text(`جزئیات اسنپ‌شات #${snapshotId} (${snapData.SnapshotTimestampJalali})`);
                 } else {
                      snapshotDetailsModalBody.html(`<div class="alert alert-warning">${response.message || 'جزئیات یافت نشد.'}</div>`);
                 }
@@ -453,6 +611,19 @@ $(document).ready(function() {
                  snapshotDetailsModalBody.html('<div class="alert alert-danger">خطا در دریافت جزئیات.</div>');
             });
     });
+
+    // --- Print Snapshot Modal Logic ---
+    $('#print-snapshot-btn').on('click', function() {
+        // We just need to trigger the browser's print command.
+        // The @media print styles will handle the layout.
+        window.print();
+    });
+    
+    // Reset modal body when hidden to ensure spinner shows next time
+    snapshotDetailsModal.on('hidden.bs.modal', function () {
+         snapshotDetailsModalBody.html('<div class="text-center p-5"><div class="spinner-border"></div></div>');
+    });
+
 
     // --- Delete Snapshot Logic ---
     let snapshotIdToDelete = null;
@@ -471,8 +642,8 @@ $(document).ready(function() {
         $.post(apiDeleteSnapshotUrl, { snapshot_id: snapshotIdToDelete })
             .done(function(response) {
                  const modalInstance = bootstrap.Modal.getInstance(document.getElementById('deleteSnapshotConfirmModal'));
-                 if (modalInstance) modalInstance.hide(); // Hide modal on success/fail
-                 snapshotGlobalFeedback.empty(); // Clear previous feedback
+                 if (modalInstance) modalInstance.hide();
+                 snapshotGlobalFeedback.empty(); 
 
                 if (response.success) {
                     snapshotGlobalFeedback.html(`<div class="alert alert-success alert-dismissible fade show" role="alert">${response.message}<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>`);
@@ -480,7 +651,6 @@ $(document).ready(function() {
                 } else {
                     snapshotGlobalFeedback.html(`<div class="alert alert-danger alert-dismissible fade show" role="alert">${response.message || 'خطا در حذف.'}<button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>`);
                 }
-                 // Auto-close feedback message
                  setTimeout(() => { snapshotGlobalFeedback.find('.alert').alert('close'); }, 5000);
 
             })

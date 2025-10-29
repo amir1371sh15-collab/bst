@@ -95,6 +95,18 @@ include __DIR__ . '/../../templates/header.php';
         </div>
     </div>
 
+    <div class="col">
+        <div class="card h-100 module-card shadow-sm">
+            <a href="units.php">
+                <div class="card-body">
+                    <div class="icon mb-3"><i class="bi bi-rulers"></i></div>
+                    <h5 class="card-title">مدیریت واحدها</h5>
+                    <p class="card-text">تعریف واحدهای اندازه‌گیری (KG, L, gr...).</p>
+                </div>
+            </a>
+        </div>
+    </div>
+
      <div class="col">
         <div class="card h-100 module-card shadow-sm">
             <a href="chemicals.php">

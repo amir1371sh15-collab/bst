@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: 127.0.0.1
--- Generation Time: Oct 26, 2025 at 01:30 PM
+-- Generation Time: Oct 29, 2025 at 03:46 PM
 -- Server version: 10.4.32-MariaDB
 -- PHP Version: 8.2.12
 
@@ -800,6 +800,88 @@ INSERT INTO `tbl_eng_tool_types` (`ToolTypeID`, `TypeName`) VALUES
 -- --------------------------------------------------------
 
 --
+-- Table structure for table `tbl_family_status_compatibility`
+--
+
+CREATE TABLE `tbl_family_status_compatibility` (
+  `FamilyID` int(11) NOT NULL COMMENT 'FK to tbl_part_families',
+  `StatusID` int(11) NOT NULL COMMENT 'FK to tbl_part_statuses'
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='Links applicable statuses to part families';
+
+--
+-- Dumping data for table `tbl_family_status_compatibility`
+--
+
+INSERT INTO `tbl_family_status_compatibility` (`FamilyID`, `StatusID`) VALUES
+(1, 1),
+(1, 2),
+(1, 6),
+(1, 7),
+(1, 17),
+(1, 21),
+(2, 2),
+(2, 6),
+(2, 17),
+(2, 21),
+(3, 2),
+(3, 9),
+(3, 11),
+(3, 17),
+(3, 19),
+(3, 20),
+(3, 21),
+(3, 30),
+(4, 7),
+(6, 2),
+(6, 7),
+(6, 8),
+(6, 17),
+(6, 21),
+(9, 2),
+(9, 9),
+(9, 11),
+(9, 17),
+(9, 19),
+(9, 20),
+(9, 21),
+(9, 30),
+(10, 6),
+(11, 1),
+(11, 3),
+(11, 4),
+(11, 6),
+(12, 1),
+(12, 3),
+(12, 4),
+(12, 6);
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `tbl_inventory_snapshots`
+--
+
+CREATE TABLE `tbl_inventory_snapshots` (
+  `SnapshotID` int(11) NOT NULL,
+  `SnapshotTimestamp` datetime NOT NULL DEFAULT current_timestamp(),
+  `RecordedByUserID` int(11) DEFAULT NULL,
+  `FilterFamilyID` int(11) DEFAULT NULL,
+  `FilterPartID` int(11) DEFAULT NULL,
+  `FilterStatusID` int(11) DEFAULT NULL,
+  `InventoryData` longtext CHARACTER SET utf8mb4 COLLATE utf8mb4_bin NOT NULL COMMENT 'JSON containing the inventory breakdown' CHECK (json_valid(`InventoryData`))
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='Stores snapshots of warehouse inventory calculations.';
+
+--
+-- Dumping data for table `tbl_inventory_snapshots`
+--
+
+INSERT INTO `tbl_inventory_snapshots` (`SnapshotID`, `SnapshotTimestamp`, `RecordedByUserID`, `FilterFamilyID`, `FilterPartID`, `FilterStatusID`, `InventoryData`) VALUES
+(6, '2025-10-29 16:32:23', 1, NULL, NULL, 11, '[{\"PartID\":55,\"PartName\":\"بست بزرگ 1-1/16\",\"StatusAfterID\":11,\"StatusName\":\"بسته بندی شده\",\"CurrentBalanceKG\":0,\"CurrentBalanceCarton\":0},{\"PartID\":58,\"PartName\":\"بست بزرگ 1-3/4\",\"StatusAfterID\":11,\"StatusName\":\"بسته بندی شده\",\"CurrentBalanceKG\":0,\"CurrentBalanceCarton\":8},{\"PartID\":50,\"PartName\":\"بست کوچک 1319\",\"StatusAfterID\":11,\"StatusName\":\"بسته بندی شده\",\"CurrentBalanceKG\":0,\"CurrentBalanceCarton\":5}]'),
+(7, '2025-10-29 16:41:38', 1, NULL, NULL, NULL, '[{\"PartID\":55,\"PartName\":\"بست بزرگ 1-1/16\",\"StatusAfterID\":2,\"StatusName\":\"آبکاری شده\",\"CurrentBalanceKG\":130.2,\"CurrentBalanceCarton\":0},{\"PartID\":55,\"PartName\":\"بست بزرگ 1-1/16\",\"StatusAfterID\":30,\"StatusName\":\"ارسال شده\",\"CurrentBalanceKG\":0,\"CurrentBalanceCarton\":-16},{\"PartID\":55,\"PartName\":\"بست بزرگ 1-1/16\",\"StatusAfterID\":11,\"StatusName\":\"بسته بندی شده\",\"CurrentBalanceKG\":0,\"CurrentBalanceCarton\":0},{\"PartID\":58,\"PartName\":\"بست بزرگ 1-3/4\",\"StatusAfterID\":17,\"StatusName\":\"آبکاری نشده\",\"CurrentBalanceKG\":433,\"CurrentBalanceCarton\":0},{\"PartID\":58,\"PartName\":\"بست بزرگ 1-3/4\",\"StatusAfterID\":30,\"StatusName\":\"ارسال شده\",\"CurrentBalanceKG\":0,\"CurrentBalanceCarton\":-6},{\"PartID\":58,\"PartName\":\"بست بزرگ 1-3/4\",\"StatusAfterID\":11,\"StatusName\":\"بسته بندی شده\",\"CurrentBalanceKG\":0,\"CurrentBalanceCarton\":8},{\"PartID\":62,\"PartName\":\"بست بزرگ 2-1/2\",\"StatusAfterID\":30,\"StatusName\":\"ارسال شده\",\"CurrentBalanceKG\":0,\"CurrentBalanceCarton\":-5},{\"PartID\":64,\"PartName\":\"بست بزرگ 3\",\"StatusAfterID\":2,\"StatusName\":\"آبکاری شده\",\"CurrentBalanceKG\":40,\"CurrentBalanceCarton\":0},{\"PartID\":48,\"PartName\":\"بست کوچک 1\",\"StatusAfterID\":30,\"StatusName\":\"ارسال شده\",\"CurrentBalanceKG\":0,\"CurrentBalanceCarton\":-6},{\"PartID\":44,\"PartName\":\"بست کوچک 1/2\",\"StatusAfterID\":null,\"StatusName\":\"-- بدون وضعیت --\",\"CurrentBalanceKG\":-45,\"CurrentBalanceCarton\":0},{\"PartID\":44,\"PartName\":\"بست کوچک 1/2\",\"StatusAfterID\":30,\"StatusName\":\"ارسال شده\",\"CurrentBalanceKG\":0,\"CurrentBalanceCarton\":-6},{\"PartID\":49,\"PartName\":\"بست کوچک 1016\",\"StatusAfterID\":30,\"StatusName\":\"ارسال شده\",\"CurrentBalanceKG\":0,\"CurrentBalanceCarton\":-4},{\"PartID\":49,\"PartName\":\"بست کوچک 1016\",\"StatusAfterID\":9,\"StatusName\":\"مونتاژ شده\",\"CurrentBalanceKG\":87,\"CurrentBalanceCarton\":0},{\"PartID\":50,\"PartName\":\"بست کوچک 1319\",\"StatusAfterID\":11,\"StatusName\":\"بسته بندی شده\",\"CurrentBalanceKG\":0,\"CurrentBalanceCarton\":5},{\"PartID\":17,\"PartName\":\"تسمه بزرگ بدون دنده 1-7/8\",\"StatusAfterID\":3,\"StatusName\":\"برش خورده\",\"CurrentBalanceKG\":-45,\"CurrentBalanceCarton\":0},{\"PartID\":18,\"PartName\":\"تسمه بزرگ بدون دنده 2\",\"StatusAfterID\":4,\"StatusName\":\"دنده شده\",\"CurrentBalanceKG\":40,\"CurrentBalanceCarton\":0},{\"PartID\":15,\"PartName\":\"تسمه بزرگ دنده شده 1-1/2\",\"StatusAfterID\":4,\"StatusName\":\"دنده شده\",\"CurrentBalanceKG\":-48,\"CurrentBalanceCarton\":0},{\"PartID\":7,\"PartName\":\"تسمه کوچک 1016\",\"StatusAfterID\":null,\"StatusName\":\"-- بدون وضعیت --\",\"CurrentBalanceKG\":-45.2,\"CurrentBalanceCarton\":0},{\"PartID\":7,\"PartName\":\"تسمه کوچک 1016\",\"StatusAfterID\":2,\"StatusName\":\"آبکاری شده\",\"CurrentBalanceKG\":-20.7,\"CurrentBalanceCarton\":0},{\"PartID\":9,\"PartName\":\"تسمه کوچک 1825\",\"StatusAfterID\":1,\"StatusName\":\"تسمه رول شده\",\"CurrentBalanceKG\":0,\"CurrentBalanceCarton\":0},{\"PartID\":3,\"PartName\":\"تسمه کوچک 5/8\",\"StatusAfterID\":null,\"StatusName\":\"-- بدون وضعیت --\",\"CurrentBalanceKG\":-46,\"CurrentBalanceCarton\":0},{\"PartID\":43,\"PartName\":\"پیچ کوچک دو سو چهارسو\",\"StatusAfterID\":2,\"StatusName\":\"آبکاری شده\",\"CurrentBalanceKG\":200,\"CurrentBalanceCarton\":0}]');
+
+-- --------------------------------------------------------
+
+--
 -- Table structure for table `tbl_machines`
 --
 
@@ -1035,6 +1117,103 @@ CREATE TABLE `tbl_maintenance_report_entries` (
 -- --------------------------------------------------------
 
 --
+-- Table structure for table `tbl_misc_categories`
+--
+
+CREATE TABLE `tbl_misc_categories` (
+  `CategoryID` int(11) NOT NULL,
+  `CategoryName` varchar(150) NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='دسته‌بندی مواد متفرقه (کارتن، لیبل، شیمیایی...)';
+
+--
+-- Dumping data for table `tbl_misc_categories`
+--
+
+INSERT INTO `tbl_misc_categories` (`CategoryID`, `CategoryName`) VALUES
+(4, 'شیر برقی'),
+(3, 'فیتینگ'),
+(2, 'مواد شیمیایی'),
+(1, 'کارتن');
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `tbl_misc_inventory_transactions`
+--
+
+CREATE TABLE `tbl_misc_inventory_transactions` (
+  `TransactionID` bigint(20) NOT NULL,
+  `TransactionDate` datetime NOT NULL DEFAULT current_timestamp(),
+  `ItemID` int(11) NOT NULL,
+  `Quantity` decimal(12,3) NOT NULL COMMENT 'مقدار (مثبت برای ورود/افزایش, منفی برای خروج/کاهش)',
+  `TransactionTypeID` int(11) NOT NULL COMMENT 'FK to tbl_transaction_types',
+  `OperatorEmployeeID` int(11) DEFAULT NULL COMMENT 'FK to tbl_employees',
+  `Description` text DEFAULT NULL,
+  `CreatedByUserID` int(11) DEFAULT NULL COMMENT 'FK to tbl_users'
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `tbl_misc_items`
+--
+
+CREATE TABLE `tbl_misc_items` (
+  `ItemID` int(11) NOT NULL,
+  `ItemName` varchar(255) NOT NULL,
+  `CategoryID` int(11) NOT NULL,
+  `Unit` varchar(50) NOT NULL COMMENT 'واحد اندازه‌گیری',
+  `UnitID` int(11) NOT NULL COMMENT 'FK به جدول واحدهای اندازه‌گیری (tbl_units)',
+  `SafetyStock` decimal(10,3) DEFAULT NULL COMMENT 'موجودی اطمینان (اختیاری)'
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='تعریف مواد متفرقه (کارتن، لیبل، گریس و...)';
+
+--
+-- Dumping data for table `tbl_misc_items`
+--
+
+INSERT INTO `tbl_misc_items` (`ItemID`, `ItemName`, `CategoryID`, `Unit`, `UnitID`, `SafetyStock`) VALUES
+(1, 'سیانور سدیم', 2, '', 1, 50.000),
+(2, 'سود', 2, '', 1, 50.000);
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `tbl_misc_item_categories`
+--
+
+CREATE TABLE `tbl_misc_item_categories` (
+  `CategoryID` int(11) NOT NULL,
+  `CategoryName` varchar(150) NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `tbl_misc_transactions`
+--
+
+CREATE TABLE `tbl_misc_transactions` (
+  `TransactionID` bigint(20) NOT NULL,
+  `TransactionDate` datetime NOT NULL DEFAULT current_timestamp(),
+  `ItemID` int(11) NOT NULL,
+  `TransactionTypeID` int(11) NOT NULL COMMENT 'FK به جدول انواع تراکنش (ورود، خروج، کسر، اضافه)',
+  `Quantity` decimal(10,3) NOT NULL COMMENT 'مقدار (مثبت برای ورود/اضافه، منفی برای خروج/کسر)',
+  `OperatorEmployeeID` int(11) DEFAULT NULL COMMENT 'FK به جدول کارمندان (عامل)',
+  `Description` text DEFAULT NULL COMMENT 'توضیحات (مثلاً برای انبارگردانی)'
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='تراکنش‌های انبار مواد متفرقه';
+
+--
+-- Dumping data for table `tbl_misc_transactions`
+--
+
+INSERT INTO `tbl_misc_transactions` (`TransactionID`, `TransactionDate`, `ItemID`, `TransactionTypeID`, `Quantity`, `OperatorEmployeeID`, `Description`) VALUES
+(1, '2025-10-29 15:07:30', 1, 4, 50.000, 17, ''),
+(2, '2025-10-23 15:07:59', 2, 2, -25.000, 7, ''),
+(3, '2025-10-23 15:09:08', 2, 4, 50.000, 35, '');
+
+-- --------------------------------------------------------
+
+--
 -- Table structure for table `tbl_molds`
 --
 
@@ -1257,7 +1436,10 @@ CREATE TABLE `tbl_packaging_log_details` (
 --
 
 INSERT INTO `tbl_packaging_log_details` (`PackagingDetailID`, `PackagingHeaderID`, `PartID`, `CartonsPackaged`) VALUES
-(3, 1, 55, 16);
+(3, 1, 55, 16),
+(4, 2, 55, 4),
+(5, 2, 57, 5),
+(6, 2, 56, 9);
 
 -- --------------------------------------------------------
 
@@ -1277,7 +1459,8 @@ CREATE TABLE `tbl_packaging_log_header` (
 --
 
 INSERT INTO `tbl_packaging_log_header` (`PackagingHeaderID`, `LogDate`, `AvailableTimeMinutes`, `Description`) VALUES
-(1, '2025-10-21', 480, '');
+(1, '2025-10-21', 480, ''),
+(2, '2025-10-23', 480, '');
 
 -- --------------------------------------------------------
 
@@ -1298,7 +1481,8 @@ CREATE TABLE `tbl_packaging_log_shifts` (
 --
 
 INSERT INTO `tbl_packaging_log_shifts` (`ShiftID`, `PackagingHeaderID`, `EmployeeID`, `StartTime`, `EndTime`) VALUES
-(2, 1, 3, '07:30:00', '18:30:00');
+(2, 1, 3, '07:30:00', '18:30:00'),
+(3, 2, 34, '07:48:00', '20:48:00');
 
 -- --------------------------------------------------------
 
@@ -1343,88 +1527,89 @@ CREATE TABLE `tbl_parts` (
   `PartCode` varchar(50) NOT NULL,
   `PartName` varchar(150) NOT NULL,
   `Description` text DEFAULT NULL,
-  `FamilyID` int(11) DEFAULT NULL
+  `FamilyID` int(11) DEFAULT NULL,
+  `SizeID` int(11) DEFAULT NULL COMMENT 'FK to tbl_part_sizes'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 --
 -- Dumping data for table `tbl_parts`
 --
 
-INSERT INTO `tbl_parts` (`PartID`, `PartCode`, `PartName`, `Description`, `FamilyID`) VALUES
-(2, 'F1S1-1760262002', 'تسمه کوچک 1/2', '', 1),
-(3, 'F1S2-1760262003', 'تسمه کوچک 5/8', '', 1),
-(4, 'F1S3-1760262004', 'تسمه کوچک 3/4', '', 1),
-(5, 'F1S4-1760262005', 'تسمه کوچک 7/8', '', 1),
-(6, 'F1S5-1760262006', 'تسمه کوچک 1', '', 1),
-(7, 'F1S6-1760262007', 'تسمه کوچک 1016', '', 1),
-(8, 'F1S7-1760262008', 'تسمه کوچک 1319', '', 1),
-(9, 'F1S8-1760262009', 'تسمه کوچک 1825', '', 1),
-(10, 'F1S9-1760262010', 'تسمه کوچک 1016-هلالی', '', 1),
-(11, 'F1S10-1760262011', 'تسمه کوچک 1319- هلالی', '', 1),
-(12, 'F1S11-1760262012', 'تسمه کوچک 1825-هلالی', '', 1),
-(13, 'F11S12-1760262013', 'تسمه بزرگ دنده شده 1-1/16', '', 11),
-(14, 'F11S13-1760262014', 'تسمه بزرگ دنده شده 1-1/4', '', 11),
-(15, 'F11S14-1760262015', 'تسمه بزرگ دنده شده 1-1/2', '', 11),
-(16, 'F11S15-1760262016', 'تسمه بزرگ دنده شده 1-3/4', '', 11),
-(17, 'F12S16-1760262017', 'تسمه بزرگ بدون دنده 1-7/8', '', 12),
-(18, 'F12S17-1760262018', 'تسمه بزرگ بدون دنده 2', '', 12),
-(19, 'F12S18-1760262019', 'تسمه بزرگ بدون دنده 2-1/4', '', 12),
-(20, 'F11S19-1760262020', 'تسمه بزرگ دنده شده 2-1/2', '', 11),
-(21, 'F12S20-1760262021', 'تسمه بزرگ بدون دنده 2-7/8', '', 12),
-(22, 'F12S21-1760262022', 'تسمه بزرگ بدون دنده 3', '', 12),
-(23, 'F12S22-1760262023', 'تسمه بزرگ بدون دنده 3-1/4', '', 12),
-(24, 'F12S23-1760262024', 'تسمه بزرگ بدون دنده 3-3/4', '', 12),
-(25, 'F12S24-1760262025', 'تسمه بزرگ بدون دنده 4', '', 12),
-(26, 'F12S25-1760262026', 'تسمه بزرگ بدون دنده 4-5/16', '', 12),
-(27, 'F12S26-1760262027', 'تسمه بزرگ بدون دنده 5', '', 12),
-(28, 'F12S27-1760262028', 'تسمه بزرگ بدون دنده 5-1/2', '', 12),
-(29, 'F12S28-1760262029', 'تسمه بزرگ بدون دنده 6', '', 12),
-(30, 'F12S29-1760262030', 'تسمه بزرگ بدون دنده 6-1/2', '', 12),
-(31, 'F12S30-1760262031', 'تسمه بزرگ بدون دنده 7', '', 12),
-(32, 'F12S31-1760262032', 'تسمه بزرگ بدون دنده 8', '', 12),
-(33, 'F12S32-1760262033', 'تسمه بزرگ بدون دنده 8-1/2', '', 12),
-(34, 'F2S33-1760262034', 'محفظه کوچک پایه کوتاه 0/6', '', 2),
-(35, 'F2S34-1760262035', 'محفظه کوچک پایه کوتاه 0/7', '', 2),
-(36, 'F2S35-1760262036', 'محفظه کوچک پایه بلند 0/7', '', 2),
-(37, 'F10S36-1760262037', 'محفظه بزرگ پایه کوتاه 0/8', '', 10),
-(38, 'F10S37-1760262038', 'محفظه بزرگ پایه کوتاه 1', '', 10),
-(39, 'F10S38-1760262039', 'محفظه بزرگ پایه بلند 1', '', 10),
-(40, 'F4S39-1760262040', 'پیچ بزرگ دوسو', '', 4),
-(41, 'F4S40-1760262041', 'پیچ بزرگ دو سو چهارسو', '', 4),
-(42, 'F6S41-1760262042', 'پیچ کوچک دوسو', '', 6),
-(43, 'F6S42-1760262043', 'پیچ کوچک دو سو چهارسو', '', 6),
-(44, 'F9S43-1760262044', 'بست کوچک 1/2', '', 9),
-(45, 'F9S44-1760262045', 'بست کوچک 5/8', '', 9),
-(46, 'F9S45-1760262046', 'بست کوچک 3/4', '', 9),
-(47, 'F9S46-1760262047', 'بست کوچک 7/8', '', 9),
-(48, 'F9S47-1760262048', 'بست کوچک 1', '', 9),
-(49, 'F9S48-1760262049', 'بست کوچک 1016', '', 9),
-(50, 'F9S49-1760262050', 'بست کوچک 1319', '', 9),
-(51, 'F9S50-1760262051', 'بست کوچک 1825', '', 9),
-(52, 'F9S51-1760262052', 'بست کوچک 1016-هلالی', '', 9),
-(53, 'F9S52-1760262053', 'بست کوچک 1319- هلالی', '', 9),
-(54, 'F9S53-1760262054', 'بست کوچک 1825-هلالی', '', 9),
-(55, 'F3S54-1760262055', 'بست بزرگ 1-1/16', '', 3),
-(56, 'F3S55-1760262056', 'بست بزرگ 1-1/4', '', 3),
-(57, 'F3S56-1760262057', 'بست بزرگ 1-1/2', '', 3),
-(58, 'F3S57-1760262058', 'بست بزرگ 1-3/4', '', 3),
-(59, 'F3S58-1760262059', 'بست بزرگ 1-7/8', '', 3),
-(60, 'F3S59-1760262060', 'بست بزرگ 2', '', 3),
-(61, 'F3S60-1760262061', 'بست بزرگ 2-1/4', '', 3),
-(62, 'F3S61-1760262062', 'بست بزرگ 2-1/2', '', 3),
-(63, 'F3S62-1760262063', 'بست بزرگ 2-7/8', '', 3),
-(64, 'F3S63-1760262064', 'بست بزرگ 3', '', 3),
-(65, 'F3S64-1760262065', 'بست بزرگ 3-1/4', '', 3),
-(66, 'F3S65-1760262066', 'بست بزرگ 3-3/4', '', 3),
-(67, 'F3S66-1760262067', 'بست بزرگ 4', '', 3),
-(68, 'F3S67-1760262068', 'بست بزرگ 4-5/16', '', 3),
-(69, 'F3S68-1760262069', 'بست بزرگ 5', '', 3),
-(70, 'F3S69-1760262070', 'بست بزرگ 5-1/2', '', 3),
-(71, 'F3S70-1760262071', 'بست بزرگ 6', '', 3),
-(72, 'F3S71-1760262072', 'بست بزرگ 6-1/2', '', 3),
-(73, 'F3S72-1760262073', 'بست بزرگ 7', '', 3),
-(74, 'F3S73-1760262074', 'بست بزرگ 8', '', 3),
-(75, 'F3S74-1760262075', 'بست بزرگ 8-1/2', '', 3);
+INSERT INTO `tbl_parts` (`PartID`, `PartCode`, `PartName`, `Description`, `FamilyID`, `SizeID`) VALUES
+(2, 'F1S1-1760262002', 'تسمه کوچک 1/2', '', 1, NULL),
+(3, 'F1S2-1760262003', 'تسمه کوچک 5/8', '', 1, NULL),
+(4, 'F1S3-1760262004', 'تسمه کوچک 3/4', '', 1, NULL),
+(5, 'F1S4-1760262005', 'تسمه کوچک 7/8', '', 1, NULL),
+(6, 'F1S5-1760262006', 'تسمه کوچک 1', '', 1, NULL),
+(7, 'F1S6-1760262007', 'تسمه کوچک 1016', '', 1, NULL),
+(8, 'F1S7-1760262008', 'تسمه کوچک 1319', '', 1, NULL),
+(9, 'F1S8-1760262009', 'تسمه کوچک 1825', '', 1, NULL),
+(10, 'F1S9-1760262010', 'تسمه کوچک 1016-هلالی', '', 1, NULL),
+(11, 'F1S10-1760262011', 'تسمه کوچک 1319- هلالی', '', 1, NULL),
+(12, 'F1S11-1760262012', 'تسمه کوچک 1825-هلالی', '', 1, NULL),
+(13, 'F11S12-1760262013', 'تسمه بزرگ دنده شده 1-1/16', '', 11, NULL),
+(14, 'F11S13-1760262014', 'تسمه بزرگ دنده شده 1-1/4', '', 11, NULL),
+(15, 'F11S14-1760262015', 'تسمه بزرگ دنده شده 1-1/2', '', 11, NULL),
+(16, 'F11S15-1760262016', 'تسمه بزرگ دنده شده 1-3/4', '', 11, NULL),
+(17, 'F12S16-1760262017', 'تسمه بزرگ بدون دنده 1-7/8', '', 12, NULL),
+(18, 'F12S17-1760262018', 'تسمه بزرگ بدون دنده 2', '', 12, NULL),
+(19, 'F12S18-1760262019', 'تسمه بزرگ بدون دنده 2-1/4', '', 12, NULL),
+(20, 'F11S19-1760262020', 'تسمه بزرگ دنده شده 2-1/2', '', 11, NULL),
+(21, 'F12S20-1760262021', 'تسمه بزرگ بدون دنده 2-7/8', '', 12, NULL),
+(22, 'F12S21-1760262022', 'تسمه بزرگ بدون دنده 3', '', 12, NULL),
+(23, 'F12S22-1760262023', 'تسمه بزرگ بدون دنده 3-1/4', '', 12, NULL),
+(24, 'F12S23-1760262024', 'تسمه بزرگ بدون دنده 3-3/4', '', 12, NULL),
+(25, 'F12S24-1760262025', 'تسمه بزرگ بدون دنده 4', '', 12, NULL),
+(26, 'F12S25-1760262026', 'تسمه بزرگ بدون دنده 4-5/16', '', 12, NULL),
+(27, 'F12S26-1760262027', 'تسمه بزرگ بدون دنده 5', '', 12, NULL),
+(28, 'F12S27-1760262028', 'تسمه بزرگ بدون دنده 5-1/2', '', 12, NULL),
+(29, 'F12S28-1760262029', 'تسمه بزرگ بدون دنده 6', '', 12, NULL),
+(30, 'F12S29-1760262030', 'تسمه بزرگ بدون دنده 6-1/2', '', 12, NULL),
+(31, 'F12S30-1760262031', 'تسمه بزرگ بدون دنده 7', '', 12, NULL),
+(32, 'F12S31-1760262032', 'تسمه بزرگ بدون دنده 8', '', 12, NULL),
+(33, 'F12S32-1760262033', 'تسمه بزرگ بدون دنده 8-1/2', '', 12, NULL),
+(34, 'F2S33-1760262034', 'محفظه کوچک پایه کوتاه 0/6', '', 2, NULL),
+(35, 'F2S34-1760262035', 'محفظه کوچک پایه کوتاه 0/7', '', 2, NULL),
+(36, 'F2S35-1760262036', 'محفظه کوچک پایه بلند 0/7', '', 2, NULL),
+(37, 'F10S36-1760262037', 'محفظه بزرگ پایه کوتاه 0/8', '', 10, NULL),
+(38, 'F10S37-1760262038', 'محفظه بزرگ پایه کوتاه 1', '', 10, NULL),
+(39, 'F10S38-1760262039', 'محفظه بزرگ پایه بلند 1', '', 10, NULL),
+(40, 'F4S39-1760262040', 'پیچ بزرگ دوسو', '', 4, NULL),
+(41, 'F4S40-1760262041', 'پیچ بزرگ دو سو چهارسو', '', 4, NULL),
+(42, 'F6S41-1760262042', 'پیچ کوچک دوسو', '', 6, NULL),
+(43, 'F6S42-1760262043', 'پیچ کوچک دو سو چهارسو', '', 6, NULL),
+(44, 'F9S43-1760262044', 'بست کوچک 1/2', '', 9, NULL),
+(45, 'F9S44-1760262045', 'بست کوچک 5/8', '', 9, NULL),
+(46, 'F9S45-1760262046', 'بست کوچک 3/4', '', 9, NULL),
+(47, 'F9S46-1760262047', 'بست کوچک 7/8', '', 9, NULL),
+(48, 'F9S47-1760262048', 'بست کوچک 1', '', 9, NULL),
+(49, 'F9S48-1760262049', 'بست کوچک 1016', '', 9, NULL),
+(50, 'F9S49-1760262050', 'بست کوچک 1319', '', 9, NULL),
+(51, 'F9S50-1760262051', 'بست کوچک 1825', '', 9, NULL),
+(52, 'F9S51-1760262052', 'بست کوچک 1016-هلالی', '', 9, NULL),
+(53, 'F9S52-1760262053', 'بست کوچک 1319- هلالی', '', 9, NULL),
+(54, 'F9S53-1760262054', 'بست کوچک 1825-هلالی', '', 9, NULL),
+(55, 'F3S54-1760262055', 'بست بزرگ 1-1/16', '', 3, NULL),
+(56, 'F3S55-1760262056', 'بست بزرگ 1-1/4', '', 3, NULL),
+(57, 'F3S56-1760262057', 'بست بزرگ 1-1/2', '', 3, NULL),
+(58, 'F3S57-1760262058', 'بست بزرگ 1-3/4', '', 3, NULL),
+(59, 'F3S58-1760262059', 'بست بزرگ 1-7/8', '', 3, NULL),
+(60, 'F3S59-1760262060', 'بست بزرگ 2', '', 3, NULL),
+(61, 'F3S60-1760262061', 'بست بزرگ 2-1/4', '', 3, NULL),
+(62, 'F3S61-1760262062', 'بست بزرگ 2-1/2', '', 3, NULL),
+(63, 'F3S62-1760262063', 'بست بزرگ 2-7/8', '', 3, NULL),
+(64, 'F3S63-1760262064', 'بست بزرگ 3', '', 3, NULL),
+(65, 'F3S64-1760262065', 'بست بزرگ 3-1/4', '', 3, NULL),
+(66, 'F3S65-1760262066', 'بست بزرگ 3-3/4', '', 3, NULL),
+(67, 'F3S66-1760262067', 'بست بزرگ 4', '', 3, NULL),
+(68, 'F3S67-1760262068', 'بست بزرگ 4-5/16', '', 3, NULL),
+(69, 'F3S68-1760262069', 'بست بزرگ 5', '', 3, NULL),
+(70, 'F3S69-1760262070', 'بست بزرگ 5-1/2', '', 3, NULL),
+(71, 'F3S70-1760262071', 'بست بزرگ 6', '', 3, NULL),
+(72, 'F3S71-1760262072', 'بست بزرگ 6-1/2', '', 3, NULL),
+(73, 'F3S72-1760262073', 'بست بزرگ 7', '', 3, NULL),
+(74, 'F3S73-1760262074', 'بست بزرگ 8', '', 3, NULL),
+(75, 'F3S74-1760262075', 'بست بزرگ 8-1/2', '', 3, NULL);
 
 -- --------------------------------------------------------
 
@@ -1552,6 +1737,37 @@ INSERT INTO `tbl_part_sizes` (`SizeID`, `FamilyID`, `SizeName`) VALUES
 (81, 13, 'کوچک دو سو  چهار سو گلویی شده'),
 (75, 13, 'کوچک دو سو کله زده شده'),
 (79, 13, 'کوچک دو سو گلویی شده');
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `tbl_part_statuses`
+--
+
+CREATE TABLE `tbl_part_statuses` (
+  `StatusID` int(11) NOT NULL,
+  `StatusName` varchar(100) NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='Central table for part statuses';
+
+--
+-- Dumping data for table `tbl_part_statuses`
+--
+
+INSERT INTO `tbl_part_statuses` (`StatusID`, `StatusName`) VALUES
+(2, 'آبکاری شده'),
+(21, 'آبکاری ضعیف'),
+(17, 'آبکاری نشده'),
+(30, 'ارسال شده'),
+(3, 'برش خورده'),
+(11, 'بسته بندی شده'),
+(1, 'تسمه رول شده'),
+(4, 'دنده شده'),
+(8, 'رزوه شده'),
+(19, 'سفت  شده'),
+(20, 'سورفکتانت خورده'),
+(7, 'شستشو شده'),
+(9, 'مونتاژ شده'),
+(6, 'پرسکاری شده');
 
 -- --------------------------------------------------------
 
@@ -2338,6 +2554,27 @@ INSERT INTO `tbl_quality_deviations` (`DeviationID`, `DeviationCode`, `FamilyID`
 -- --------------------------------------------------------
 
 --
+-- Table structure for table `tbl_receivers`
+--
+
+CREATE TABLE `tbl_receivers` (
+  `ReceiverID` int(11) NOT NULL,
+  `ReceiverName` varchar(255) NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='جدول تحویل گیرندگان (مشتریان)';
+
+--
+-- Dumping data for table `tbl_receivers`
+--
+
+INSERT INTO `tbl_receivers` (`ReceiverID`, `ReceiverName`) VALUES
+(1, 'R54R'),
+(2, 'صث'),
+(3, 'یب'),
+(4, 'یسب');
+
+-- --------------------------------------------------------
+
+--
 -- Table structure for table `tbl_roles`
 --
 
@@ -2401,6 +2638,11 @@ INSERT INTO `tbl_role_permissions` (`RoleID`, `PermissionKey`) VALUES
 (1, 'users.roles.manage'),
 (1, 'users.users.manage'),
 (1, 'users.view'),
+(1, 'warehouse.inventory.history'),
+(1, 'warehouse.inventory.snapshot'),
+(1, 'warehouse.inventory.view'),
+(1, 'warehouse.misc.manage'),
+(1, 'warehouse.misc.view'),
 (1, 'warehouse.transactions.manage'),
 (1, 'warehouse.view'),
 (2, 'base_info.view'),
@@ -2462,6 +2704,7 @@ CREATE TABLE `tbl_routes` (
   `FromStationID` int(11) NOT NULL,
   `ToStationID` int(11) NOT NULL,
   `NewStatus` varchar(100) NOT NULL COMMENT 'وضعیت قطعه پس از خروج از ایستگاه مبدا',
+  `NewStatusID` int(11) DEFAULT NULL,
   `IsFinalStage` tinyint(1) DEFAULT 0 COMMENT 'آیا این ایستگاه پایانی مسیر است؟ (0=خیر, 1=بله)'
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='مسیرهای استاندارد جریان تولید برای خانواده‌های قطعات';
 
@@ -2469,40 +2712,42 @@ CREATE TABLE `tbl_routes` (
 -- Dumping data for table `tbl_routes`
 --
 
-INSERT INTO `tbl_routes` (`RouteID`, `FamilyID`, `FromStationID`, `ToStationID`, `NewStatus`, `IsFinalStage`) VALUES
-(1, 1, 2, 4, 'تسمه رول شده', 0),
-(2, 1, 4, 8, 'آبکاری شده', 0),
-(3, 1, 8, 12, 'آبکاری شده', 1),
-(4, 12, 2, 8, 'برش خورده\r\n', 0),
-(5, 12, 8, 3, 'برش خورده\r\n', 0),
-(6, 12, 3, 8, 'دنده شده\r\n', 0),
-(7, 12, 8, 5, 'دنده شده\r\n', 0),
-(8, 12, 5, 8, 'رول شده', 0),
-(9, 12, 8, 12, 'رول شده', 1),
-(10, 11, 2, 8, 'دنده شده\r\n', 0),
-(12, 11, 5, 8, 'رول شده', 0),
-(13, 11, 8, 5, 'دنده شده\r\n', 0),
-(14, 11, 8, 12, 'رول شده', 1),
-(15, 10, 2, 1, 'پرسکاری شده', 0),
-(16, 10, 1, 8, 'شستشو شده', 0),
-(17, 10, 8, 12, 'شستشو شده', 1),
-(18, 2, 2, 4, 'پرسکاری شده', 0),
-(19, 2, 4, 8, 'آبکاری شده', 0),
-(20, 2, 8, 12, 'آبکاری شده', 1),
-(21, 4, 6, 1, 'رزوه شده', 0),
-(22, 4, 1, 8, 'شستشو شده', 0),
-(23, 4, 8, 12, 'شستشو شده', 1),
-(24, 6, 6, 4, 'پرسکاری شده', 0),
-(25, 6, 4, 8, 'آبکاری شده', 0),
-(26, 6, 8, 12, 'آبکاری شده', 1),
-(27, 9, 12, 9, 'مونتاژ شده', 0),
-(28, 9, 9, 10, 'مونتاژ شده\r\n', 0),
-(29, 9, 10, 11, 'بسته بندی شده\r\n', 1),
-(30, 3, 12, 9, 'مونتاژ شده\r\n', 0),
-(31, 3, 9, 4, 'مونتاژ شده\r\n', 0),
-(32, 3, 4, 9, 'آبکاری شده', 0),
-(33, 3, 9, 10, 'آبکاری شده', 0),
-(34, 3, 10, 11, 'بسته بندی شده\r\n', 1);
+INSERT INTO `tbl_routes` (`RouteID`, `FamilyID`, `FromStationID`, `ToStationID`, `NewStatus`, `NewStatusID`, `IsFinalStage`) VALUES
+(1, 1, 2, 4, 'تسمه رول شده', 1, 0),
+(2, 1, 4, 8, 'آبکاری شده', 2, 0),
+(3, 1, 8, 12, 'آبکاری شده', 2, 1),
+(4, 12, 2, 8, 'برش خورده\r\n', 3, 0),
+(5, 12, 8, 3, 'برش خورده\r\n', 3, 0),
+(6, 12, 3, 8, 'دنده شده\r\n', 4, 0),
+(7, 12, 8, 5, 'دنده شده\r\n', 4, 0),
+(8, 12, 5, 8, 'رول شده', 1, 0),
+(9, 12, 8, 12, 'رول شده', 1, 1),
+(10, 11, 2, 8, 'دنده شده\r\n', 4, 0),
+(12, 11, 5, 8, 'رول شده', 1, 0),
+(13, 11, 8, 5, 'دنده شده\r\n', 4, 0),
+(14, 11, 8, 12, 'رول شده', 1, 1),
+(15, 10, 2, 1, 'پرسکاری شده', 6, 0),
+(16, 10, 1, 8, 'شستشو شده', 7, 0),
+(17, 10, 8, 12, 'شستشو شده', 7, 1),
+(18, 2, 2, 4, 'پرسکاری شده', 6, 0),
+(19, 2, 4, 8, 'آبکاری شده', 2, 0),
+(20, 2, 8, 12, 'آبکاری شده', 2, 1),
+(21, 4, 6, 1, 'رزوه شده', 8, 0),
+(22, 4, 1, 8, 'شستشو شده', 7, 0),
+(23, 4, 8, 12, 'شستشو شده', 7, 1),
+(24, 6, 6, 4, 'پرسکاری شده', 6, 0),
+(25, 6, 4, 8, 'آبکاری شده', 2, 0),
+(26, 6, 8, 12, 'آبکاری شده', 2, 1),
+(27, 9, 12, 9, 'مونتاژ شده', 9, 0),
+(28, 9, 9, 10, 'مونتاژ شده\r\n', 9, 0),
+(29, 9, 10, 11, 'بسته بندی شده\r\n', 11, 1),
+(30, 3, 12, 9, 'مونتاژ شده\r\n', 9, 0),
+(31, 3, 9, 4, 'مونتاژ شده\r\n', 9, 0),
+(32, 3, 4, 9, 'آبکاری شده', 2, 0),
+(33, 3, 9, 10, 'آبکاری شده', 2, 0),
+(34, 3, 10, 11, 'بسته بندی شده\r\n', 11, 1),
+(36, 9, 11, 13, '', 30, 1),
+(37, 3, 11, 13, '', 30, 1);
 
 -- --------------------------------------------------------
 
@@ -2516,6 +2761,7 @@ CREATE TABLE `tbl_route_overrides` (
   `FromStationID` int(11) NOT NULL,
   `ToStationID` int(11) NOT NULL,
   `OutputStatus` varchar(100) DEFAULT NULL COMMENT 'وضعیت قطعه پس از انجام این مسیر غیراستاندارد',
+  `OutputStatusID` int(11) DEFAULT NULL,
   `DeviationID` int(11) DEFAULT NULL COMMENT 'FK به جدول مجوزهای ارفاقی (اختیاری)',
   `IsActive` tinyint(1) NOT NULL DEFAULT 1 COMMENT '0=Inactive, 1=Active',
   `Description` text DEFAULT NULL COMMENT 'توضیحات دلیل تعریف این مسیر غیراستاندارد'
@@ -2525,19 +2771,16 @@ CREATE TABLE `tbl_route_overrides` (
 -- Dumping data for table `tbl_route_overrides`
 --
 
-INSERT INTO `tbl_route_overrides` (`OverrideID`, `FamilyID`, `FromStationID`, `ToStationID`, `OutputStatus`, `DeviationID`, `IsActive`, `Description`) VALUES
-(1, 1, 2, 8, 'تسمه آبکاری نشده', NULL, 1, 'باز بودن دهانه تسمه و نیاز به مونتاژ مستقیم'),
-(2, 1, 8, 12, 'تسمه آبکاری نشده', NULL, 1, ''),
-(3, 9, 12, 8, 'بست آبکاری نشده', NULL, 1, ''),
-(4, 9, 8, 4, 'بست آبکاری نشده', NULL, 1, ''),
-(5, 9, 4, 10, 'بست آبکاری شده', NULL, 1, ''),
-(6, 3, 9, 4, 'بست سفت  شده', NULL, 1, ''),
-(7, 3, 4, 10, 'بست آبکاری شده نرم شده', NULL, 1, ''),
-(8, 1, 8, 4, 'آبکاری ضعیف', NULL, 1, ''),
-(9, 2, 8, 4, 'آبکاری ضعیف', NULL, 1, ''),
-(10, 2, 8, 4, 'آبکاری ضعیف', NULL, 1, ''),
-(11, 6, 8, 4, 'آبکاری ضعیف', NULL, 1, ''),
-(12, 6, 8, 4, 'نیاز به محلول نرم کننده', NULL, 1, '');
+INSERT INTO `tbl_route_overrides` (`OverrideID`, `FamilyID`, `FromStationID`, `ToStationID`, `OutputStatus`, `OutputStatusID`, `DeviationID`, `IsActive`, `Description`) VALUES
+(1, 1, 2, 8, 'تسمه آبکاری نشده', 1, NULL, 1, 'باز بودن دهانه تسمه و نیاز به مونتاژ مستقیم'),
+(2, 1, 8, 12, 'تسمه آبکاری نشده', 17, NULL, 1, ''),
+(3, 9, 12, 8, 'بست آبکاری نشده', 17, NULL, 1, ''),
+(4, 9, 8, 4, 'بست آبکاری نشده', 17, NULL, 1, ''),
+(6, 3, 9, 4, 'بست سفت  شده', 19, NULL, 1, ''),
+(7, 3, 4, 10, 'بست آبکاری شده نرم شده', 20, NULL, 1, ''),
+(8, 1, 8, 4, 'آبکاری ضعیف', 21, NULL, 1, ''),
+(9, 2, 8, 4, 'آبکاری ضعیف', 21, NULL, 1, ''),
+(11, 6, 8, 4, 'آبکاری ضعیف', 21, NULL, 1, '');
 
 -- --------------------------------------------------------
 
@@ -2593,8 +2836,9 @@ INSERT INTO `tbl_stations` (`StationID`, `StationName`, `StationType`) VALUES
 (8, 'انبار منفصله', 'Warehouse'),
 (9, 'انبار نهایی', 'Warehouse'),
 (10, 'بسته بندی', 'Production'),
-(11, 'انبار کارتن', 'Warehouse'),
-(12, 'مونتاژ', 'Production');
+(11, 'انبار بسته بندی', 'Warehouse'),
+(12, 'مونتاژ', 'Production'),
+(13, 'مشتری', 'External');
 
 -- --------------------------------------------------------
 
@@ -2612,15 +2856,20 @@ CREATE TABLE `tbl_stock_transactions` (
   `PalletTypeID` int(11) DEFAULT NULL,
   `PalletWeightKG` decimal(10,3) DEFAULT NULL COMMENT 'وزن پالت ثبت شده در زمان تراکنش بر حسب کیلوگرم',
   `NetWeightKG` decimal(10,3) DEFAULT NULL COMMENT 'وزن خالص محاسبه شده بر حسب کیلوگرم',
+  `CartonQuantity` int(11) DEFAULT NULL COMMENT 'تعداد کارتن (برای انبار بسته بندی)',
   `BaseWeightGR` decimal(10,3) DEFAULT NULL COMMENT 'وزن پایه بر حسب گرم',
   `AppliedWeightChangePercent` decimal(5,2) DEFAULT NULL COMMENT 'درصد تغییر وزن فرآیند (از جدول تغییرات وزن - فعلا تعریف نشده)',
   `FinalWeightGR` decimal(10,3) DEFAULT NULL COMMENT 'وزن نهایی قطعه محاسبه شده بر حسب گرم',
   `StatusAfter` varchar(100) DEFAULT NULL COMMENT 'وضعیت قطعه پس از تراکنش (از tbl_routes)',
+  `StatusAfterID` int(11) DEFAULT NULL,
   `RouteStatus` enum('Standard','NonStandardPending','NonStandardApproved') NOT NULL DEFAULT 'Standard' COMMENT 'وضعیت مسیر استفاده شده',
   `DeviationID` int(11) DEFAULT NULL COMMENT 'در صورت ارتباط با مجوز ارفاقی',
   `PendingReason` text DEFAULT NULL COMMENT 'دلیل انتظار برای مسیر غیراستاندارد',
   `CreatedBy` int(11) DEFAULT NULL COMMENT 'UserID of creator',
   `OperatorEmployeeID` int(11) DEFAULT NULL COMMENT 'شناسه کارمند عامل ثبت کننده',
+  `SenderEmployeeID` int(11) DEFAULT NULL COMMENT 'FK به tbl_employees برای تحویل دهنده',
+  `ReceiverID` int(11) DEFAULT NULL COMMENT 'FK به tbl_receivers برای تحویل گیرنده',
+  `TransactionTypeID` int(11) DEFAULT NULL COMMENT 'FK to tbl_transaction_types, used for stocktake/adjustments',
   `CreatedAt` timestamp NOT NULL DEFAULT current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci COMMENT='رکورد تراکنش‌های موجودی بین ایستگاه‌ها';
 
@@ -2628,14 +2877,38 @@ CREATE TABLE `tbl_stock_transactions` (
 -- Dumping data for table `tbl_stock_transactions`
 --
 
-INSERT INTO `tbl_stock_transactions` (`TransactionID`, `TransactionDate`, `PartID`, `FromStationID`, `ToStationID`, `GrossWeightKG`, `PalletTypeID`, `PalletWeightKG`, `NetWeightKG`, `BaseWeightGR`, `AppliedWeightChangePercent`, `FinalWeightGR`, `StatusAfter`, `RouteStatus`, `DeviationID`, `PendingReason`, `CreatedBy`, `OperatorEmployeeID`, `CreatedAt`) VALUES
-(1, '2025-10-26 06:23:47', 7, 2, 4, 54000.000, 1, 2600.000, 51400.000, NULL, 0.00, NULL, 'تسمه رول شده', 'Standard', NULL, NULL, 1, NULL, '2025-10-26 08:53:47'),
-(3, '2025-10-25 07:45:11', 7, 2, 4, 24500.000, 1, 2600.000, 21900.000, NULL, 0.00, NULL, 'تسمه رول شده', 'Standard', NULL, NULL, 1, NULL, '2025-10-26 10:15:11'),
-(4, '2025-10-23 07:45:57', 7, 4, 8, 21900.000, NULL, 0.000, 21900.000, NULL, 0.00, NULL, 'آبکاری شده', 'Standard', NULL, NULL, 1, NULL, '2025-10-26 10:15:57'),
-(5, '2025-10-26 07:47:10', 7, 8, 12, 24500.000, NULL, 0.000, 24500.000, NULL, 0.00, NULL, 'تسمه آبکاری نشده', 'NonStandardApproved', NULL, NULL, 1, NULL, '2025-10-26 10:17:10'),
-(6, '2025-10-26 07:49:25', 4, 4, 12, 45000.000, NULL, 0.000, 45000.000, NULL, 0.00, NULL, NULL, 'NonStandardPending', NULL, NULL, 1, NULL, '2025-10-26 10:19:25'),
-(7, '2025-10-26 08:09:22', 8, 4, 8, 45000.000, 1, 2600.000, 42400.000, NULL, 0.00, NULL, 'آبکاری شده', 'Standard', NULL, NULL, 1, NULL, '2025-10-26 10:39:22'),
-(8, '2025-10-23 09:54:54', 55, 4, 9, 45.000, NULL, 0.000, 45.000, 15.600, 0.00, 15.600, 'آبکاری شده', 'Standard', NULL, NULL, 1, 13, '2025-10-26 12:24:54');
+INSERT INTO `tbl_stock_transactions` (`TransactionID`, `TransactionDate`, `PartID`, `FromStationID`, `ToStationID`, `GrossWeightKG`, `PalletTypeID`, `PalletWeightKG`, `NetWeightKG`, `CartonQuantity`, `BaseWeightGR`, `AppliedWeightChangePercent`, `FinalWeightGR`, `StatusAfter`, `StatusAfterID`, `RouteStatus`, `DeviationID`, `PendingReason`, `CreatedBy`, `OperatorEmployeeID`, `SenderEmployeeID`, `ReceiverID`, `TransactionTypeID`, `CreatedAt`) VALUES
+(4, '2025-10-23 10:18:57', 7, 4, 8, 21.900, NULL, 0.000, 21.900, NULL, 2.080, 0.00, 2.080, 'آبکاری شده', 2, 'Standard', NULL, NULL, 1, NULL, NULL, NULL, NULL, '2025-10-26 10:15:57'),
+(8, '2025-10-23 09:54:54', 55, 4, 9, 45.000, NULL, 0.000, 45.000, NULL, 15.600, 0.00, 15.600, 'آبکاری شده', 2, 'Standard', NULL, NULL, 1, 13, NULL, NULL, NULL, '2025-10-26 12:24:54'),
+(9, '2025-10-23 10:19:10', 44, 9, 10, 45.000, NULL, 0.000, 45.000, NULL, 5.600, 0.00, 5.600, 'مونتاژ شده\r\n', NULL, 'Standard', NULL, NULL, 1, 13, NULL, NULL, NULL, '2025-10-26 12:39:11'),
+(10, '2025-10-20 10:12:20', 55, 4, 9, 45.200, 1, 2.600, 42.600, NULL, 15.600, 0.00, 15.600, 'آبکاری شده', 2, 'Standard', NULL, NULL, 1, 4, NULL, NULL, NULL, '2025-10-26 12:42:20'),
+(12, '2025-10-23 10:23:02', 7, 8, 12, 45.200, NULL, 0.000, 45.200, NULL, 2.080, 0.00, 2.080, 'تسمه آبکاری نشده', NULL, '', NULL, NULL, 1, 35, NULL, NULL, NULL, '2025-10-26 12:53:02'),
+(13, '2025-10-21 10:28:57', 7, 8, 12, 45.200, 1, 2.600, 42.600, NULL, 2.080, 0.00, 2.080, 'آبکاری شده', 2, 'Standard', NULL, NULL, 1, 17, NULL, NULL, NULL, '2025-10-26 12:58:57'),
+(14, '2025-10-21 10:40:14', 3, 8, 12, 46.000, NULL, 0.000, 46.000, NULL, 2.080, 0.00, 2.080, 'تسمه آبکاری نشده', NULL, 'NonStandardApproved', NULL, NULL, 1, 31, NULL, NULL, NULL, '2025-10-26 13:10:14'),
+(15, '2025-10-28 08:17:48', 18, 3, 8, 40.000, NULL, 0.000, 40.000, NULL, 10.400, 0.00, 10.400, NULL, 4, 'Standard', NULL, NULL, 1, 13, NULL, NULL, NULL, '2025-10-28 10:47:48'),
+(16, '2025-10-28 08:18:24', 64, 4, 9, 40.000, NULL, 0.000, 40.000, NULL, 25.500, 0.00, 25.500, NULL, 2, 'Standard', NULL, NULL, 1, 13, NULL, NULL, NULL, '2025-10-28 10:48:24'),
+(17, '2025-10-28 08:19:55', 49, 12, 9, 42.000, NULL, 0.000, 42.000, NULL, 5.600, 0.00, 5.600, NULL, 9, 'Standard', NULL, NULL, 1, 4, NULL, NULL, NULL, '2025-10-28 10:49:55'),
+(18, '2025-10-23 08:20:44', 15, 8, 5, 48.000, NULL, 0.000, 48.000, NULL, 7.300, 0.00, 7.300, NULL, 4, 'Standard', NULL, NULL, 1, 6, NULL, NULL, NULL, '2025-10-28 10:50:44'),
+(19, '2025-10-23 08:25:13', 43, 4, 8, 200.000, NULL, 0.000, 200.000, NULL, 3.300, 0.00, 3.300, NULL, 2, 'Standard', NULL, NULL, 1, 32, NULL, NULL, NULL, '2025-10-28 10:55:13'),
+(20, '2025-10-26 08:28:12', 9, 2, 4, 73.000, NULL, 0.000, 73.000, NULL, 3.200, 0.00, 3.200, NULL, 1, 'Standard', NULL, NULL, 1, 37, NULL, NULL, NULL, '2025-10-28 10:58:12'),
+(21, '2025-10-23 08:43:34', 58, 8, 8, 433.000, NULL, 0.000, 433.000, NULL, NULL, 0.00, NULL, NULL, 17, 'Standard', NULL, NULL, 1, 13, NULL, NULL, NULL, '2025-10-28 11:13:34'),
+(27, '2025-10-29 05:46:28', 55, 10, 11, 0.000, NULL, 0.000, 0.000, 3, 15.600, 0.00, 15.600, NULL, 11, 'Standard', NULL, NULL, 1, 13, NULL, NULL, NULL, '2025-10-29 08:16:28'),
+(28, '2025-10-29 05:48:52', 55, 10, 11, 0.000, NULL, 0.000, 0.000, 5, 15.600, 0.00, 15.600, NULL, 11, 'Standard', NULL, NULL, 1, 15, NULL, NULL, NULL, '2025-10-29 08:18:52'),
+(29, '2025-10-29 05:50:04', 58, 10, 11, 0.000, NULL, 0.000, 0.000, 8, 18.800, 0.00, 18.800, NULL, 11, 'Standard', NULL, NULL, 1, 35, NULL, NULL, NULL, '2025-10-29 08:20:04'),
+(30, '2025-10-29 05:51:35', 49, 12, 9, 45.000, NULL, 0.000, 45.000, NULL, 5.600, 0.00, 5.600, NULL, 9, 'Standard', NULL, NULL, 1, 35, NULL, NULL, NULL, '2025-10-29 08:21:35'),
+(32, '2025-10-29 06:37:34', 55, 11, 13, 0.000, NULL, 0.000, 0.000, 5, NULL, NULL, NULL, NULL, 30, 'Standard', NULL, NULL, 1, 35, 8, 2, NULL, '2025-10-29 09:07:34'),
+(33, '2025-10-29 06:41:16', 55, 11, 11, 0.000, NULL, 0.000, NULL, 2, NULL, NULL, NULL, NULL, 11, 'Standard', NULL, NULL, 1, 13, NULL, NULL, 4, '2025-10-29 09:11:16'),
+(34, '2025-10-29 07:24:54', 49, 11, 13, 0.000, NULL, 0.000, 0.000, 4, NULL, NULL, NULL, NULL, 30, 'Standard', NULL, NULL, 1, NULL, 15, 4, NULL, '2025-10-29 09:54:54'),
+(35, '2025-10-29 09:20:27', 48, 11, 13, 0.000, NULL, 0.000, 0.000, 6, NULL, NULL, NULL, NULL, 30, 'Standard', NULL, NULL, 1, 35, 28, 1, NULL, '2025-10-29 11:50:27'),
+(36, '2025-10-23 09:20:55', 50, 10, 11, 0.000, NULL, 0.000, 0.000, 5, NULL, NULL, NULL, NULL, 11, 'Standard', NULL, NULL, 1, 13, NULL, NULL, NULL, '2025-10-29 11:50:55'),
+(37, '2025-10-23 09:22:25', 55, 11, 13, 0.000, NULL, 0.000, 0.000, 11, NULL, NULL, NULL, NULL, 30, 'Standard', NULL, NULL, 1, 4, 17, 2, NULL, '2025-10-29 11:52:25'),
+(38, '2025-10-23 09:31:40', 44, 11, 13, 0.000, NULL, 0.000, 0.000, 6, NULL, NULL, NULL, NULL, 30, 'Standard', NULL, NULL, 1, 35, 28, 2, NULL, '2025-10-29 12:01:40'),
+(39, '2025-10-23 09:50:09', 58, 11, 13, 0.000, NULL, 0.000, 0.000, 6, NULL, NULL, NULL, NULL, 30, 'Standard', NULL, NULL, 1, 15, NULL, 3, NULL, '2025-10-29 12:20:09'),
+(40, '2025-10-23 09:50:31', 17, 8, 3, 45.000, NULL, 0.000, 45.000, NULL, 9.500, 0.00, 9.500, NULL, 3, 'Standard', NULL, NULL, 1, 4, NULL, NULL, NULL, '2025-10-29 12:20:31'),
+(41, '2025-10-29 09:59:54', 55, 11, 11, 0.000, NULL, 0.000, NULL, -10, NULL, NULL, NULL, NULL, 11, 'Standard', NULL, NULL, 1, 35, NULL, NULL, 5, '2025-10-29 12:29:54'),
+(42, '2025-10-23 10:04:34', 62, 11, 13, 0.000, NULL, 0.000, 0.000, 5, NULL, NULL, NULL, NULL, 30, 'Standard', NULL, NULL, 1, 18, NULL, 3, NULL, '2025-10-29 12:34:34'),
+(43, '2025-10-20 10:40:16', 55, 9, 9, 42.600, NULL, 0.000, 42.600, NULL, 15.600, 0.00, 15.600, NULL, 2, 'Standard', NULL, NULL, 1, 14, NULL, NULL, 5, '2025-10-29 13:10:16'),
+(45, '2025-10-29 10:57:35', 49, 9, 9, 87.000, NULL, 0.000, 87.000, NULL, 5.600, 0.00, 5.600, NULL, 9, 'Standard', NULL, NULL, 1, 4, NULL, NULL, 5, '2025-10-29 13:27:35');
 
 -- --------------------------------------------------------
 
@@ -2677,8 +2950,9 @@ CREATE TABLE `tbl_transaction_types` (
 INSERT INTO `tbl_transaction_types` (`TypeID`, `TypeName`, `StockEffect`) VALUES
 (1, 'ورود به انبار', 1),
 (2, 'خروج از انبار', -1),
-(3, 'انبار گردانی', 0),
-(4, 'موجودی اولیه', 1);
+(4, 'موجودی اولیه', 1),
+(5, 'کسر انبارگردانی', -1),
+(6, 'اضافه انبارگردانی', 1);
 
 -- --------------------------------------------------------
 
@@ -2699,7 +2973,8 @@ CREATE TABLE `tbl_units` (
 INSERT INTO `tbl_units` (`UnitID`, `UnitName`, `Symbol`) VALUES
 (1, 'کیلوگرم', 'KG'),
 (2, 'گرم', 'gr'),
-(3, 'لیتر', 'L');
+(3, 'لیتر', 'L'),
+(4, 'عدد', 'N');
 
 -- --------------------------------------------------------
 
@@ -2923,6 +3198,24 @@ ALTER TABLE `tbl_eng_tool_types`
   ADD UNIQUE KEY `TypeName` (`TypeName`);
 
 --
+-- Indexes for table `tbl_family_status_compatibility`
+--
+ALTER TABLE `tbl_family_status_compatibility`
+  ADD PRIMARY KEY (`FamilyID`,`StatusID`),
+  ADD KEY `fk_fsc_status` (`StatusID`);
+
+--
+-- Indexes for table `tbl_inventory_snapshots`
+--
+ALTER TABLE `tbl_inventory_snapshots`
+  ADD PRIMARY KEY (`SnapshotID`),
+  ADD KEY `fk_snapshot_user` (`RecordedByUserID`),
+  ADD KEY `fk_snapshot_family` (`FilterFamilyID`),
+  ADD KEY `fk_snapshot_part` (`FilterPartID`),
+  ADD KEY `idx_snapshot_timestamp` (`SnapshotTimestamp`),
+  ADD KEY `idx_snapshot_status` (`FilterStatusID`);
+
+--
 -- Indexes for table `tbl_machines`
 --
 ALTER TABLE `tbl_machines`
@@ -2995,6 +3288,49 @@ ALTER TABLE `tbl_maintenance_report_entries`
   ADD KEY `fk_entry_breakdown` (`BreakdownTypeID`),
   ADD KEY `fk_entry_cause` (`CauseID`),
   ADD KEY `fk_entry_action` (`ActionID`);
+
+--
+-- Indexes for table `tbl_misc_categories`
+--
+ALTER TABLE `tbl_misc_categories`
+  ADD PRIMARY KEY (`CategoryID`),
+  ADD UNIQUE KEY `CategoryName_unique` (`CategoryName`);
+
+--
+-- Indexes for table `tbl_misc_inventory_transactions`
+--
+ALTER TABLE `tbl_misc_inventory_transactions`
+  ADD PRIMARY KEY (`TransactionID`),
+  ADD KEY `fk_misc_tran_item` (`ItemID`),
+  ADD KEY `fk_misc_tran_type` (`TransactionTypeID`),
+  ADD KEY `fk_misc_tran_operator` (`OperatorEmployeeID`),
+  ADD KEY `fk_misc_tran_user` (`CreatedByUserID`);
+
+--
+-- Indexes for table `tbl_misc_items`
+--
+ALTER TABLE `tbl_misc_items`
+  ADD PRIMARY KEY (`ItemID`),
+  ADD UNIQUE KEY `ItemName_unique` (`ItemName`),
+  ADD KEY `fk_miscitem_category` (`CategoryID`),
+  ADD KEY `fk_miscitem_unit` (`UnitID`);
+
+--
+-- Indexes for table `tbl_misc_item_categories`
+--
+ALTER TABLE `tbl_misc_item_categories`
+  ADD PRIMARY KEY (`CategoryID`),
+  ADD UNIQUE KEY `CategoryName_unique` (`CategoryName`);
+
+--
+-- Indexes for table `tbl_misc_transactions`
+--
+ALTER TABLE `tbl_misc_transactions`
+  ADD PRIMARY KEY (`TransactionID`),
+  ADD KEY `fk_misctx_item` (`ItemID`),
+  ADD KEY `fk_misctx_type` (`TransactionTypeID`),
+  ADD KEY `fk_misctx_operator` (`OperatorEmployeeID`),
+  ADD KEY `idx_misctx_date` (`TransactionDate`);
 
 --
 -- Indexes for table `tbl_molds`
@@ -3075,7 +3411,8 @@ ALTER TABLE `tbl_parts`
   ADD PRIMARY KEY (`PartID`),
   ADD UNIQUE KEY `PartCode` (`PartCode`),
   ADD KEY `idx_family` (`FamilyID`),
-  ADD KEY `idx_part_familyid` (`FamilyID`);
+  ADD KEY `idx_part_familyid` (`FamilyID`),
+  ADD KEY `idx_part_sizeid` (`SizeID`);
 
 --
 -- Indexes for table `tbl_part_families`
@@ -3091,6 +3428,13 @@ ALTER TABLE `tbl_part_families`
 ALTER TABLE `tbl_part_sizes`
   ADD PRIMARY KEY (`SizeID`),
   ADD UNIQUE KEY `family_size_unique` (`FamilyID`,`SizeName`);
+
+--
+-- Indexes for table `tbl_part_statuses`
+--
+ALTER TABLE `tbl_part_statuses`
+  ADD PRIMARY KEY (`StatusID`),
+  ADD UNIQUE KEY `StatusName_unique` (`StatusName`);
 
 --
 -- Indexes for table `tbl_part_weights`
@@ -3253,6 +3597,13 @@ ALTER TABLE `tbl_quality_deviations`
   ADD KEY `idx_deviation_validity` (`ValidFrom`,`ValidTo`);
 
 --
+-- Indexes for table `tbl_receivers`
+--
+ALTER TABLE `tbl_receivers`
+  ADD PRIMARY KEY (`ReceiverID`),
+  ADD UNIQUE KEY `ReceiverName_unique` (`ReceiverName`);
+
+--
 -- Indexes for table `tbl_roles`
 --
 ALTER TABLE `tbl_roles`
@@ -3289,7 +3640,8 @@ ALTER TABLE `tbl_routes`
   ADD PRIMARY KEY (`RouteID`),
   ADD KEY `idx_routes_family_id` (`FamilyID`),
   ADD KEY `idx_routes_from_station` (`FromStationID`),
-  ADD KEY `idx_routes_to_station` (`ToStationID`);
+  ADD KEY `idx_routes_to_station` (`ToStationID`),
+  ADD KEY `idx_routes_new_status_id` (`NewStatusID`);
 
 --
 -- Indexes for table `tbl_route_overrides`
@@ -3300,7 +3652,8 @@ ALTER TABLE `tbl_route_overrides`
   ADD KEY `idx_override_deviation` (`DeviationID`),
   ADD KEY `FromStationID` (`FromStationID`),
   ADD KEY `ToStationID` (`ToStationID`),
-  ADD KEY `idx_override_lookup` (`FamilyID`,`FromStationID`,`ToStationID`,`IsActive`);
+  ADD KEY `idx_override_lookup` (`FamilyID`,`FromStationID`,`ToStationID`,`IsActive`),
+  ADD KEY `idx_overrides_output_status_id` (`OutputStatusID`);
 
 --
 -- Indexes for table `tbl_spare_part_orders`
@@ -3331,7 +3684,11 @@ ALTER TABLE `tbl_stock_transactions`
   ADD KEY `idx_stock_deviation` (`DeviationID`),
   ADD KEY `idx_stock_createdby` (`CreatedBy`),
   ADD KEY `idx_stock_transaction_date` (`TransactionDate`),
-  ADD KEY `idx_st_operator` (`OperatorEmployeeID`);
+  ADD KEY `idx_st_operator` (`OperatorEmployeeID`),
+  ADD KEY `idx_stock_status_after_id` (`StatusAfterID`),
+  ADD KEY `idx_stock_transaction_type` (`TransactionTypeID`),
+  ADD KEY `fk_st_sender_employee` (`SenderEmployeeID`),
+  ADD KEY `fk_st_receiver` (`ReceiverID`);
 
 --
 -- Indexes for table `tbl_task_statuses`
@@ -3498,6 +3855,12 @@ ALTER TABLE `tbl_eng_tool_types`
   MODIFY `ToolTypeID` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=114;
 
 --
+-- AUTO_INCREMENT for table `tbl_inventory_snapshots`
+--
+ALTER TABLE `tbl_inventory_snapshots`
+  MODIFY `SnapshotID` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=8;
+
+--
 -- AUTO_INCREMENT for table `tbl_machines`
 --
 ALTER TABLE `tbl_machines`
@@ -3534,6 +3897,36 @@ ALTER TABLE `tbl_maintenance_report_entries`
   MODIFY `EntryID` bigint(20) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=14;
 
 --
+-- AUTO_INCREMENT for table `tbl_misc_categories`
+--
+ALTER TABLE `tbl_misc_categories`
+  MODIFY `CategoryID` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=5;
+
+--
+-- AUTO_INCREMENT for table `tbl_misc_inventory_transactions`
+--
+ALTER TABLE `tbl_misc_inventory_transactions`
+  MODIFY `TransactionID` bigint(20) NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT for table `tbl_misc_items`
+--
+ALTER TABLE `tbl_misc_items`
+  MODIFY `ItemID` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
+
+--
+-- AUTO_INCREMENT for table `tbl_misc_item_categories`
+--
+ALTER TABLE `tbl_misc_item_categories`
+  MODIFY `CategoryID` int(11) NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT for table `tbl_misc_transactions`
+--
+ALTER TABLE `tbl_misc_transactions`
+  MODIFY `TransactionID` bigint(20) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=4;
+
+--
 -- AUTO_INCREMENT for table `tbl_molds`
 --
 ALTER TABLE `tbl_molds`
@@ -3555,19 +3948,19 @@ ALTER TABLE `tbl_packaging_configs`
 -- AUTO_INCREMENT for table `tbl_packaging_log_details`
 --
 ALTER TABLE `tbl_packaging_log_details`
-  MODIFY `PackagingDetailID` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=4;
+  MODIFY `PackagingDetailID` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=7;
 
 --
 -- AUTO_INCREMENT for table `tbl_packaging_log_header`
 --
 ALTER TABLE `tbl_packaging_log_header`
-  MODIFY `PackagingHeaderID` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=2;
+  MODIFY `PackagingHeaderID` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
 
 --
 -- AUTO_INCREMENT for table `tbl_packaging_log_shifts`
 --
 ALTER TABLE `tbl_packaging_log_shifts`
-  MODIFY `ShiftID` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=3;
+  MODIFY `ShiftID` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=4;
 
 --
 -- AUTO_INCREMENT for table `tbl_packaging_weights`
@@ -3585,7 +3978,7 @@ ALTER TABLE `tbl_pallet_types`
 -- AUTO_INCREMENT for table `tbl_parts`
 --
 ALTER TABLE `tbl_parts`
-  MODIFY `PartID` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=340;
+  MODIFY `PartID` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=238;
 
 --
 -- AUTO_INCREMENT for table `tbl_part_families`
@@ -3598,6 +3991,12 @@ ALTER TABLE `tbl_part_families`
 --
 ALTER TABLE `tbl_part_sizes`
   MODIFY `SizeID` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=83;
+
+--
+-- AUTO_INCREMENT for table `tbl_part_statuses`
+--
+ALTER TABLE `tbl_part_statuses`
+  MODIFY `StatusID` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=31;
 
 --
 -- AUTO_INCREMENT for table `tbl_part_weights`
@@ -3708,6 +4107,12 @@ ALTER TABLE `tbl_quality_deviations`
   MODIFY `DeviationID` int(11) NOT NULL AUTO_INCREMENT;
 
 --
+-- AUTO_INCREMENT for table `tbl_receivers`
+--
+ALTER TABLE `tbl_receivers`
+  MODIFY `ReceiverID` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=5;
+
+--
 -- AUTO_INCREMENT for table `tbl_roles`
 --
 ALTER TABLE `tbl_roles`
@@ -3729,7 +4134,7 @@ ALTER TABLE `tbl_rolling_log_header`
 -- AUTO_INCREMENT for table `tbl_routes`
 --
 ALTER TABLE `tbl_routes`
-  MODIFY `RouteID` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=35;
+  MODIFY `RouteID` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=38;
 
 --
 -- AUTO_INCREMENT for table `tbl_route_overrides`
@@ -3747,13 +4152,13 @@ ALTER TABLE `tbl_spare_part_orders`
 -- AUTO_INCREMENT for table `tbl_stations`
 --
 ALTER TABLE `tbl_stations`
-  MODIFY `StationID` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=13;
+  MODIFY `StationID` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=14;
 
 --
 -- AUTO_INCREMENT for table `tbl_stock_transactions`
 --
 ALTER TABLE `tbl_stock_transactions`
-  MODIFY `TransactionID` bigint(20) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=9;
+  MODIFY `TransactionID` bigint(20) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=46;
 
 --
 -- AUTO_INCREMENT for table `tbl_task_statuses`
@@ -3765,13 +4170,13 @@ ALTER TABLE `tbl_task_statuses`
 -- AUTO_INCREMENT for table `tbl_transaction_types`
 --
 ALTER TABLE `tbl_transaction_types`
-  MODIFY `TypeID` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=5;
+  MODIFY `TypeID` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=7;
 
 --
 -- AUTO_INCREMENT for table `tbl_units`
 --
 ALTER TABLE `tbl_units`
-  MODIFY `UnitID` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=4;
+  MODIFY `UnitID` int(11) NOT NULL AUTO_INCREMENT, AUTO_INCREMENT=5;
 
 --
 -- AUTO_INCREMENT for table `tbl_users`
@@ -3891,6 +4296,22 @@ ALTER TABLE `tbl_eng_tool_transactions`
   ADD CONSTRAINT `fk_tran_trantype` FOREIGN KEY (`TransactionTypeID`) REFERENCES `tbl_transaction_types` (`TypeID`);
 
 --
+-- Constraints for table `tbl_family_status_compatibility`
+--
+ALTER TABLE `tbl_family_status_compatibility`
+  ADD CONSTRAINT `fk_fsc_family` FOREIGN KEY (`FamilyID`) REFERENCES `tbl_part_families` (`FamilyID`) ON DELETE CASCADE ON UPDATE CASCADE,
+  ADD CONSTRAINT `fk_fsc_status` FOREIGN KEY (`StatusID`) REFERENCES `tbl_part_statuses` (`StatusID`) ON DELETE CASCADE ON UPDATE CASCADE;
+
+--
+-- Constraints for table `tbl_inventory_snapshots`
+--
+ALTER TABLE `tbl_inventory_snapshots`
+  ADD CONSTRAINT `fk_snapshot_family` FOREIGN KEY (`FilterFamilyID`) REFERENCES `tbl_part_families` (`FamilyID`),
+  ADD CONSTRAINT `fk_snapshot_part` FOREIGN KEY (`FilterPartID`) REFERENCES `tbl_parts` (`PartID`) ON DELETE SET NULL,
+  ADD CONSTRAINT `fk_snapshot_status` FOREIGN KEY (`FilterStatusID`) REFERENCES `tbl_part_statuses` (`StatusID`) ON DELETE SET NULL ON UPDATE CASCADE,
+  ADD CONSTRAINT `fk_snapshot_user` FOREIGN KEY (`RecordedByUserID`) REFERENCES `tbl_users` (`UserID`) ON DELETE SET NULL;
+
+--
 -- Constraints for table `tbl_machine_current_setup`
 --
 ALTER TABLE `tbl_machine_current_setup`
@@ -3932,6 +4353,30 @@ ALTER TABLE `tbl_maintenance_report_entries`
   ADD CONSTRAINT `fk_entry_breakdown` FOREIGN KEY (`BreakdownTypeID`) REFERENCES `tbl_maintenance_breakdown_types` (`BreakdownTypeID`),
   ADD CONSTRAINT `fk_entry_cause` FOREIGN KEY (`CauseID`) REFERENCES `tbl_maintenance_causes` (`CauseID`),
   ADD CONSTRAINT `fk_entry_report` FOREIGN KEY (`ReportID`) REFERENCES `tbl_maintenance_reports` (`ReportID`) ON DELETE CASCADE;
+
+--
+-- Constraints for table `tbl_misc_inventory_transactions`
+--
+ALTER TABLE `tbl_misc_inventory_transactions`
+  ADD CONSTRAINT `fk_misc_tran_item` FOREIGN KEY (`ItemID`) REFERENCES `tbl_misc_items` (`ItemID`),
+  ADD CONSTRAINT `fk_misc_tran_operator` FOREIGN KEY (`OperatorEmployeeID`) REFERENCES `tbl_employees` (`EmployeeID`) ON DELETE SET NULL,
+  ADD CONSTRAINT `fk_misc_tran_type` FOREIGN KEY (`TransactionTypeID`) REFERENCES `tbl_transaction_types` (`TypeID`),
+  ADD CONSTRAINT `fk_misc_tran_user` FOREIGN KEY (`CreatedByUserID`) REFERENCES `tbl_users` (`UserID`) ON DELETE SET NULL;
+
+--
+-- Constraints for table `tbl_misc_items`
+--
+ALTER TABLE `tbl_misc_items`
+  ADD CONSTRAINT `fk_miscitem_category` FOREIGN KEY (`CategoryID`) REFERENCES `tbl_misc_categories` (`CategoryID`) ON UPDATE CASCADE,
+  ADD CONSTRAINT `fk_miscitem_unit` FOREIGN KEY (`UnitID`) REFERENCES `tbl_units` (`UnitID`) ON UPDATE CASCADE;
+
+--
+-- Constraints for table `tbl_misc_transactions`
+--
+ALTER TABLE `tbl_misc_transactions`
+  ADD CONSTRAINT `fk_misctx_item` FOREIGN KEY (`ItemID`) REFERENCES `tbl_misc_items` (`ItemID`) ON UPDATE CASCADE,
+  ADD CONSTRAINT `fk_misctx_operator` FOREIGN KEY (`OperatorEmployeeID`) REFERENCES `tbl_employees` (`EmployeeID`) ON DELETE SET NULL ON UPDATE CASCADE,
+  ADD CONSTRAINT `fk_misctx_type` FOREIGN KEY (`TransactionTypeID`) REFERENCES `tbl_transaction_types` (`TypeID`) ON UPDATE CASCADE;
 
 --
 -- Constraints for table `tbl_mold_machine_compatibility`
@@ -3977,7 +4422,8 @@ ALTER TABLE `tbl_packaging_weights`
 -- Constraints for table `tbl_parts`
 --
 ALTER TABLE `tbl_parts`
-  ADD CONSTRAINT `fk_part_to_family` FOREIGN KEY (`FamilyID`) REFERENCES `tbl_part_families` (`FamilyID`) ON DELETE SET NULL;
+  ADD CONSTRAINT `fk_part_to_family` FOREIGN KEY (`FamilyID`) REFERENCES `tbl_part_families` (`FamilyID`) ON DELETE SET NULL,
+  ADD CONSTRAINT `fk_part_to_size` FOREIGN KEY (`SizeID`) REFERENCES `tbl_part_sizes` (`SizeID`) ON DELETE SET NULL ON UPDATE CASCADE;
 
 --
 -- Constraints for table `tbl_part_sizes`
@@ -4098,6 +4544,7 @@ ALTER TABLE `tbl_rolling_log_entries`
 -- Constraints for table `tbl_routes`
 --
 ALTER TABLE `tbl_routes`
+  ADD CONSTRAINT `fk_route_new_status` FOREIGN KEY (`NewStatusID`) REFERENCES `tbl_part_statuses` (`StatusID`) ON DELETE SET NULL ON UPDATE CASCADE,
   ADD CONSTRAINT `tbl_routes_ibfk_1` FOREIGN KEY (`FamilyID`) REFERENCES `tbl_part_families` (`FamilyID`) ON DELETE CASCADE ON UPDATE CASCADE,
   ADD CONSTRAINT `tbl_routes_ibfk_2` FOREIGN KEY (`FromStationID`) REFERENCES `tbl_stations` (`StationID`) ON DELETE CASCADE ON UPDATE CASCADE,
   ADD CONSTRAINT `tbl_routes_ibfk_3` FOREIGN KEY (`ToStationID`) REFERENCES `tbl_stations` (`StationID`) ON DELETE CASCADE ON UPDATE CASCADE;
@@ -4107,6 +4554,7 @@ ALTER TABLE `tbl_routes`
 --
 ALTER TABLE `tbl_route_overrides`
   ADD CONSTRAINT `fk_override_deviation_optional` FOREIGN KEY (`DeviationID`) REFERENCES `tbl_quality_deviations` (`DeviationID`) ON DELETE SET NULL ON UPDATE CASCADE,
+  ADD CONSTRAINT `fk_override_output_status` FOREIGN KEY (`OutputStatusID`) REFERENCES `tbl_part_statuses` (`StatusID`) ON DELETE SET NULL ON UPDATE CASCADE,
   ADD CONSTRAINT `tbl_route_overrides_ibfk_1` FOREIGN KEY (`FamilyID`) REFERENCES `tbl_part_families` (`FamilyID`) ON DELETE CASCADE ON UPDATE CASCADE,
   ADD CONSTRAINT `tbl_route_overrides_ibfk_2` FOREIGN KEY (`FromStationID`) REFERENCES `tbl_stations` (`StationID`) ON DELETE CASCADE ON UPDATE CASCADE,
   ADD CONSTRAINT `tbl_route_overrides_ibfk_3` FOREIGN KEY (`ToStationID`) REFERENCES `tbl_stations` (`StationID`) ON DELETE CASCADE ON UPDATE CASCADE,
@@ -4126,6 +4574,10 @@ ALTER TABLE `tbl_spare_part_orders`
 --
 ALTER TABLE `tbl_stock_transactions`
   ADD CONSTRAINT `fk_st_operator` FOREIGN KEY (`OperatorEmployeeID`) REFERENCES `tbl_employees` (`EmployeeID`) ON DELETE SET NULL ON UPDATE CASCADE,
+  ADD CONSTRAINT `fk_st_receiver` FOREIGN KEY (`ReceiverID`) REFERENCES `tbl_receivers` (`ReceiverID`) ON DELETE SET NULL ON UPDATE CASCADE,
+  ADD CONSTRAINT `fk_st_sender_employee` FOREIGN KEY (`SenderEmployeeID`) REFERENCES `tbl_employees` (`EmployeeID`) ON DELETE SET NULL ON UPDATE CASCADE,
+  ADD CONSTRAINT `fk_stock_transaction_type` FOREIGN KEY (`TransactionTypeID`) REFERENCES `tbl_transaction_types` (`TypeID`) ON DELETE SET NULL ON UPDATE CASCADE,
+  ADD CONSTRAINT `fk_transaction_status_after` FOREIGN KEY (`StatusAfterID`) REFERENCES `tbl_part_statuses` (`StatusID`) ON DELETE SET NULL ON UPDATE CASCADE,
   ADD CONSTRAINT `tbl_stock_transactions_ibfk_1` FOREIGN KEY (`PartID`) REFERENCES `tbl_parts` (`PartID`) ON UPDATE CASCADE,
   ADD CONSTRAINT `tbl_stock_transactions_ibfk_2` FOREIGN KEY (`FromStationID`) REFERENCES `tbl_stations` (`StationID`) ON UPDATE CASCADE,
   ADD CONSTRAINT `tbl_stock_transactions_ibfk_3` FOREIGN KEY (`ToStationID`) REFERENCES `tbl_stations` (`StationID`) ON UPDATE CASCADE,

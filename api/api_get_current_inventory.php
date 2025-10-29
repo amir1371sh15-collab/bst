@@ -17,67 +17,96 @@ if ($_SERVER['REQUEST_METHOD'] !== 'GET') {
 }
 
 try {
-    $family_id = filter_input(INPUT_GET, 'family_id', FILTER_VALIDATE_INT);
+    // --- Get Optional Filters ---
+    $family_id = filter_input(INPUT_GET, 'family_id', FILTER_VALIDATE_INT) ?: null;
     $part_id = filter_input(INPUT_GET, 'part_id', FILTER_VALIDATE_INT) ?: null;
+    $status_id = $_GET['status_id'] ?? null; // Can be 'NULL', numeric, or empty string
 
-    if (!$family_id) {
-        throw new Exception('خانواده قطعه الزامی است.');
-    }
-
-    $warehouse_station_ids = [8, 9, 11];
+    // --- Define Warehouse Station IDs ---
+    $warehouse_station_ids = [8, 9, 11]; // 8: منفصله, 9: نهایی, 11: کارتن
+    $carton_warehouse_id = 11; // انبار کارتن
     $warehouse_station_placeholders = implode(',', $warehouse_station_ids);
 
+    // --- Build WHERE clause and Params ---
+    $where_clauses = ["t.TransactionDate <= NOW()"];
+    $params = [];
+
+    if ($part_id) {
+        $where_clauses[] = "t.PartID = ?";
+        $params[] = $part_id;
+    } elseif ($family_id) {
+        $where_clauses[] = "p.FamilyID = ?";
+        $params[] = $family_id;
+    }
+    // If neither is provided, no part/family filter is applied.
+
+    if ($status_id === 'NULL') {
+        $where_clauses[] = "t.StatusAfterID IS NULL";
+    } elseif (is_numeric($status_id)) {
+        $where_clauses[] = "t.StatusAfterID = ?";
+        $params[] = (int)$status_id;
+    }
+    // If $status_id is empty string, no status filter is applied.
+
+    $where_sql = 'WHERE ' . implode(' AND ', $where_clauses);
+
+    // --- Build SQL Query ---
     $sql = "
         SELECT
             t.PartID,
             p.PartName,
-            p.PartCode,
             t.StatusAfterID, /* Group by ID */
             ps.StatusName,   /* Select Status Name */
+            
+            -- Calculate KG Balance (Only for KG transactions, NOT at carton warehouse)
             COALESCE(SUM(
                 CASE
-                    WHEN t.ToStationID IN ($warehouse_station_placeholders) THEN t.NetWeightKG
-                    WHEN t.FromStationID IN ($warehouse_station_placeholders) THEN -t.NetWeightKG
+                    -- Inflow (KG)
+                    WHEN t.ToStationID IN ($warehouse_station_placeholders) AND t.ToStationID != ? AND t.CartonQuantity IS NULL THEN t.NetWeightKG
+                    -- Outflow (KG)
+                    WHEN t.FromStationID IN ($warehouse_station_placeholders) AND t.FromStationID != ? AND t.CartonQuantity IS NULL THEN -t.NetWeightKG
                     ELSE 0
                 END
-            ), 0) as CurrentBalanceKG
+            ), 0) as CurrentBalanceKG,
+            
+            -- Calculate Carton Balance (Only for Carton transactions at Carton Warehouse)
+            COALESCE(SUM(
+                CASE
+                    -- Inflow (Carton)
+                    WHEN t.ToStationID = ? THEN t.CartonQuantity
+                    -- Outflow (Carton)
+                    WHEN t.FromStationID = ? THEN -t.CartonQuantity
+                    ELSE 0
+                END
+            ), 0) as CurrentBalanceCarton
+            
         FROM tbl_stock_transactions t
         JOIN tbl_parts p ON t.PartID = p.PartID
-        LEFT JOIN tbl_part_statuses ps ON t.StatusAfterID = ps.StatusID /* Join for Status Name */
-        WHERE p.FamilyID = :family_id
-          AND t.TransactionDate <= NOW() -- Calculate up to current time
+        LEFT JOIN tbl_part_statuses ps ON t.StatusAfterID = ps.StatusID
+        $where_sql
+        GROUP BY t.PartID, p.PartName, t.StatusAfterID, ps.StatusName
+        ORDER BY p.PartName, ps.StatusName
     ";
-    $params = [':family_id' => $family_id];
-
-    if ($part_id) {
-        $part_check = find_by_id($pdo, 'tbl_parts', $part_id, 'PartID');
-        if (!$part_check || $part_check['FamilyID'] != $family_id) {
-            throw new Exception('قطعه انتخاب شده معتبر نیست یا به این خانواده تعلق ندارد.');
-        }
-        $sql .= " AND t.PartID = :part_id ";
-        $params[':part_id'] = $part_id;
-    }
-
-    $sql .= " GROUP BY t.PartID, p.PartName, p.PartCode, t.StatusAfterID, ps.StatusName "; // Group by ID and Name
-    $sql .= " ORDER BY p.PartName, ps.StatusName "; // Order by Status Name
+    
+    // Add Carton Warehouse ID 4 times (2 for KG exclusion, 2 for Carton inclusion)
+    array_unshift($params, $carton_warehouse_id, $carton_warehouse_id, $carton_warehouse_id, $carton_warehouse_id);
 
     $stmt = $pdo->prepare($sql);
     $stmt->execute($params);
     $inventory_data = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
-    // Add display name for NULL status
+    // Add display name for NULL status and cast types
     foreach($inventory_data as &$item) {
         if ($item['StatusAfterID'] === null && $item['StatusName'] === null) {
             $item['StatusName'] = '-- بدون وضعیت --';
         }
+        $item['CurrentBalanceKG'] = (float)$item['CurrentBalanceKG'];
+        $item['CurrentBalanceCarton'] = (int)$item['CurrentBalanceCarton'];
     }
     unset($item);
 
-    // Keep all results, including zero balances, for potential snapshotting
-    // Filtering zero balances is now done in the frontend JS
-
     $response['success'] = true;
-    $response['data'] = array_values($inventory_data); // Re-index array
+    $response['data'] = $inventory_data; // Return all data
     $response['message'] = 'موجودی فعلی با موفقیت محاسبه شد.';
 
 } catch (Exception $e) {

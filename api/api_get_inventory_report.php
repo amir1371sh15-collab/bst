@@ -25,12 +25,19 @@ try {
     $employee_id = filter_input(INPUT_GET, 'employee_id', FILTER_VALIDATE_INT) ?: null;
     $family_id = filter_input(INPUT_GET, 'family_id', FILTER_VALIDATE_INT);
     $part_id = filter_input(INPUT_GET, 'part_id', FILTER_VALIDATE_INT) ?: null;
-    $status_after_filter_id = $_GET['status_after'] ?? null; // Expecting StatusID or 'NULL'
-    $mode = $_GET['mode'] ?? 'report'; // New: 'report' or 'stocktake_balance'
-    $station_id_for_balance = filter_input(INPUT_GET, 'station_id', FILTER_VALIDATE_INT) ?: null; // New for stocktake_balance mode
+    $status_after_filter_id = $_GET['status_after'] ?? null; // Expecting StatusID, 'NULL', or empty string
+    $mode = $_GET['mode'] ?? 'report'; // 'report' or 'stocktake_balance'
+    $station_id_for_balance = filter_input(INPUT_GET, 'station_id', FILTER_VALIDATE_INT) ?: null;
+
+    // Station IDs Constants
+    define('PACKAGING_STATION_ID', 10);
+    define('CARTON_WAREHOUSE_STATION_ID', 11);
+    define('CUSTOMER_STATION_ID', 13);
+    $warehouse_station_ids = [8, 9, 11]; // ID 8: انبار منفصله, 9: انبار نهایی, 11: انبار کارتن
+    $warehouse_station_placeholders = implode(',', $warehouse_station_ids);
 
 
-    // --- Validation specific to stocktake_balance mode ---
+    // --- Logic for 'stocktake_balance' mode ---
     if ($mode === 'stocktake_balance') {
         if (!$part_id || !$station_id_for_balance || !$end_date_jalali) {
             throw new Exception('برای محاسبه موجودی انبارگردانی، قطعه، انبار و تاریخ الزامی است.');
@@ -41,52 +48,75 @@ try {
         }
         $as_of_datetime_gregorian = $as_of_date_gregorian . ' 23:59:59';
 
-        $warehouse_station_ids = [8, 9, 11];
         if (!in_array($station_id_for_balance, $warehouse_station_ids)) {
              throw new Exception('ایستگاه انتخاب شده یک انبار معتبر نیست.');
         }
 
-        // --- MODIFIED QUERY WITH UNIQUE PLACEHOLDERS ---
-        $sql_stocktake_balance = "
-            SELECT
-                t.StatusAfterID,
-                ps.StatusName,
-                COALESCE(SUM(
-                    CASE
-                        WHEN t.ToStationID = :station_id1 THEN t.NetWeightKG   /* Placeholder 1 */
-                        WHEN t.FromStationID = :station_id2 THEN -t.NetWeightKG /* Placeholder 2 */
-                        ELSE 0
-                    END
-                ), 0) as BalanceKG
-            FROM tbl_stock_transactions t
-            LEFT JOIN tbl_part_statuses ps ON t.StatusAfterID = ps.StatusID
-            WHERE t.PartID = :part_id
-              AND (t.FromStationID = :station_id3 OR t.ToStationID = :station_id1_again) /* Placeholders 3 & 4 (reuse name ok here)*/
-              AND t.TransactionDate <= :as_of_date
-            GROUP BY t.StatusAfterID, ps.StatusName
-            ORDER BY ps.StatusName
-        ";
+        // --- Determine if balance should be in KG or Cartons ---
+        $is_carton_balance = ($station_id_for_balance == CARTON_WAREHOUSE_STATION_ID);
+        
+        if ($is_carton_balance) {
+            // Calculate balance based on CartonQuantity
+            $sql_stocktake_balance = "
+                SELECT
+                    t.StatusAfterID,
+                    ps.StatusName,
+                    COALESCE(SUM(
+                        CASE
+                            WHEN t.ToStationID = :station_id1 THEN t.CartonQuantity
+                            WHEN t.FromStationID = :station_id2 THEN -t.CartonQuantity
+                            ELSE 0
+                        END
+                    ), 0) as BalanceValue
+                FROM tbl_stock_transactions t
+                LEFT JOIN tbl_part_statuses ps ON t.StatusAfterID = ps.StatusID
+                WHERE t.PartID = :part_id
+                  AND (t.FromStationID = :station_id3 OR t.ToStationID = :station_id1_again)
+                  AND t.TransactionDate <= :as_of_date
+                GROUP BY t.StatusAfterID, ps.StatusName
+                ORDER BY ps.StatusName
+            ";
+        } else {
+            // Calculate balance based on NetWeightKG
+            $sql_stocktake_balance = "
+                SELECT
+                    t.StatusAfterID,
+                    ps.StatusName,
+                    COALESCE(SUM(
+                        CASE
+                            WHEN t.ToStationID = :station_id1 THEN t.NetWeightKG
+                            WHEN t.FromStationID = :station_id2 THEN -t.NetWeightKG
+                            ELSE 0
+                        END
+                    ), 0) as BalanceValue
+                FROM tbl_stock_transactions t
+                LEFT JOIN tbl_part_statuses ps ON t.StatusAfterID = ps.StatusID
+                WHERE t.PartID = :part_id
+                  AND (t.FromStationID = :station_id3 OR t.ToStationID = :station_id1_again)
+                  AND t.TransactionDate <= :as_of_date
+                GROUP BY t.StatusAfterID, ps.StatusName
+                ORDER BY ps.StatusName
+            ";
+        }
+        
         $stmt_stocktake = $pdo->prepare($sql_stocktake_balance);
-        // --- MODIFIED EXECUTE CALL ---
         $stmt_stocktake->execute([
-            ':station_id1' => $station_id_for_balance, // Bind value to placeholder 1
-            ':station_id2' => $station_id_for_balance, // Bind value to placeholder 2
+            ':station_id1' => $station_id_for_balance,
+            ':station_id2' => $station_id_for_balance,
             ':part_id' => $part_id,
-            ':station_id3' => $station_id_for_balance, // Bind value to placeholder 3
-            ':station_id1_again' => $station_id_for_balance, // Bind value to placeholder 4
+            ':station_id3' => $station_id_for_balance,
+            ':station_id1_again' => $station_id_for_balance,
             ':as_of_date' => $as_of_datetime_gregorian
         ]);
-        // --- END MODIFICATIONS ---
-
         $balances = $stmt_stocktake->fetchAll(PDO::FETCH_ASSOC);
 
         foreach($balances as &$item) {
             if ($item['StatusAfterID'] === null && $item['StatusName'] === null) {
                 $item['StatusName'] = '-- بدون وضعیت --';
             }
-             // Ensure StatusAfterID is explicitly null if needed by JS, or handle in JS
-             $item['StatusAfterID'] = $item['StatusAfterID'] === null ? null : (int)$item['StatusAfterID'];
-            $item['BalanceKG'] = (float)$item['BalanceKG'];
+            $item['StatusAfterID'] = $item['StatusAfterID'] === null ? null : (int)$item['StatusAfterID'];
+            // Value formatting (int for cartons, float for KG)
+            $item['BalanceValue'] = $is_carton_balance ? (int)$item['BalanceValue'] : (float)$item['BalanceValue'];
         }
         unset($item);
 
@@ -100,22 +130,19 @@ try {
 
 
     // --- Original Report Mode Logic ---
-    // Validate required fields for report mode
-     if (!$start_date_jalali || !$end_date_jalali || !$family_id || $status_after_filter_id === null) {
+    // Validation for report mode
+     if (!$start_date_jalali || !$end_date_jalali) {
         error_log("Report Validation Failed: Missing required fields.");
-        throw new Exception('بازه زمانی، خانواده قطعه و وضعیت خروجی برای گزارش الزامی است.');
+        throw new Exception('بازه زمانی برای گزارش الزامی است.');
     }
 
     $start_date_gregorian = to_gregorian($start_date_jalali);
     $end_date_gregorian = to_gregorian($end_date_jalali);
 
     if (!$start_date_gregorian || !$end_date_gregorian) {
-        error_log("Date Conversion Failed: Start Jalali: $start_date_jalali -> Gregorian: $start_date_gregorian | End Jalali: $end_date_jalali -> Gregorian: $end_date_gregorian");
         throw new Exception('فرمت تاریخ نامعتبر است یا تبدیل ناموفق بود.');
     }
-    error_log("Converted Dates for Comparison: Start Gregorian: $start_date_gregorian | End Gregorian: $end_date_gregorian");
     if (strtotime($start_date_gregorian) > strtotime($end_date_gregorian)) {
-         error_log("Date Comparison Failed using strtotime: Start date '$start_date_gregorian' is after end date '$end_date_gregorian'.");
          throw new Exception('تاریخ شروع نمی‌تواند بعد از تاریخ پایان باشد.');
     }
 
@@ -123,19 +150,18 @@ try {
     $start_datetime_gregorian_exclusive = $start_date_gregorian . ' 00:00:00';
 
     $part_info = null;
-    $family_info = find_by_id($pdo, 'tbl_part_families', $family_id, 'FamilyID');
-    if (!$family_info) {
-        throw new Exception('خانواده قطعه انتخاب شده یافت نشد.');
-    }
-    if ($part_id) {
-        $part_info = find_by_id($pdo, 'tbl_parts', $part_id, 'PartID');
-        if (!$part_info || $part_info['FamilyID'] != $family_id) {
-            throw new Exception('قطعه انتخاب شده یافت نشد یا به این خانواده تعلق ندارد.');
+    if ($family_id) {
+        $family_info = find_by_id($pdo, 'tbl_part_families', $family_id, 'FamilyID');
+        if (!$family_info) {
+            throw new Exception('خانواده قطعه انتخاب شده یافت نشد.');
+        }
+        if ($part_id) {
+            $part_info = find_by_id($pdo, 'tbl_parts', $part_id, 'PartID');
+            if (!$part_info || $part_info['FamilyID'] != $family_id) {
+                throw new Exception('قطعه انتخاب شده یافت نشد یا به این خانواده تعلق ندارد.');
+            }
         }
     }
-
-    $warehouse_station_ids = [8, 9, 11];
-    $warehouse_station_placeholders = implode(',', $warehouse_station_ids);
 
     // --- Build Base WHERE Clause and Params ---
     $base_select_from = "FROM tbl_stock_transactions t JOIN tbl_parts p ON t.PartID = p.PartID";
@@ -145,22 +171,19 @@ try {
     if ($part_id) {
         $base_where_clauses[] = "t.PartID = ?";
         $base_params[] = $part_id;
-    } else {
+    } elseif ($family_id) { // Only add family if part is not specified
         $base_where_clauses[] = "p.FamilyID = ?";
         $base_params[] = $family_id;
     }
+    // If neither is provided, no Part/Family clause is added.
 
-    // --- Correctly handle StatusAfterID filter ---
+    // --- Correctly handle StatusAfterID filter (optional) ---
     if ($status_after_filter_id === 'NULL') {
         $base_where_clauses[] = "t.StatusAfterID IS NULL";
     } elseif (is_numeric($status_after_filter_id)) {
         $base_where_clauses[] = "t.StatusAfterID = ?";
         $base_params[] = (int)$status_after_filter_id;
-    } else {
-        // Handle invalid status filter if necessary, though validation should catch it
-        // For now, assume it's valid if passed
-    }
-    // --- End StatusAfterID filter correction ---
+    } // If $status_after_filter_id is empty string "", no clause is added (fetches all)
 
 
     if ($employee_id) {
@@ -168,11 +191,11 @@ try {
         $base_params[] = $employee_id;
     }
 
-    // --- Calculate Initial Balance (Before Start Date) ---
+    // --- Calculate Initial Balance (Before Start Date) - ONLY KG ---
     $initial_where_clauses = $base_where_clauses;
     $initial_where_clauses[] = "t.TransactionDate < ?";
     $initial_params = array_merge($base_params, [$start_datetime_gregorian_exclusive]);
-    $initial_where_sql = implode(' AND ', $initial_where_clauses);
+    $initial_where_sql = empty($initial_where_clauses) ? '1' : implode(' AND ', $initial_where_clauses); // Handle empty where
 
     $sql_initial_balance = "
         SELECT COALESCE(SUM(
@@ -184,9 +207,8 @@ try {
         ), 0) as BalanceKG
         $base_select_from
         WHERE $initial_where_sql
+          AND t.CartonQuantity IS NULL -- Exclude carton transactions from KG balance
     ";
-    error_log("Initial Balance SQL: " . $sql_initial_balance);
-    error_log("Initial Balance Params: " . print_r($initial_params, true));
     $stmt_initial = $pdo->prepare($sql_initial_balance);
     $stmt_initial->execute($initial_params);
     $initial_balance_kg = (float)$stmt_initial->fetchColumn();
@@ -196,12 +218,14 @@ try {
     $transactions_list = null; // Set to null initially
     $total_inflow_kg = 0;
     $total_outflow_kg = 0;
+    $total_inflow_cartons = 0;  // *** NEW: Initialize carton totals ***
+    $total_outflow_cartons = 0; // *** NEW: Initialize carton totals ***
 
     $range_where_clauses = $base_where_clauses;
     $range_where_clauses[] = "t.TransactionDate >= ?";
     $range_where_clauses[] = "t.TransactionDate <= ?";
     $range_params = array_merge($base_params, [$start_datetime_gregorian_exclusive, $end_datetime_gregorian]);
-    $range_where_sql = implode(' AND ', $range_where_clauses);
+    $range_where_sql = empty($range_where_clauses) ? '1' : implode(' AND ', $range_where_clauses); // Handle empty where
 
     $sql_transactions = "
         SELECT
@@ -211,18 +235,22 @@ try {
             t.ToStationID,
             ts.StationName as to_station_name,
             t.NetWeightKG,
-            emp.name as operator_name
-            " . ($part_id ? "" : ", p.PartName") . " -- Select PartName only if filtering by family
+            t.CartonQuantity,
+            t.TransactionTypeID,
+            tt.StockEffect,
+            emp.name as operator_name,
+            rec.ReceiverName as receiver_name
+            " . ($part_id ? "" : ", p.PartName") . "
         FROM tbl_stock_transactions t
         LEFT JOIN tbl_stations fs ON t.FromStationID = fs.StationID
         LEFT JOIN tbl_stations ts ON t.ToStationID = ts.StationID
         LEFT JOIN tbl_employees emp ON t.OperatorEmployeeID = emp.EmployeeID
-        JOIN tbl_parts p ON t.PartID = p.PartID -- Always join for family filter
+        LEFT JOIN tbl_transaction_types tt ON t.TransactionTypeID = tt.TypeID
+        JOIN tbl_parts p ON t.PartID = p.PartID
+        LEFT JOIN tbl_receivers rec ON t.ReceiverID = rec.ReceiverID
         WHERE $range_where_sql
         ORDER BY t.TransactionDate ASC, t.TransactionID ASC
     ";
-    error_log("Transactions SQL: " . $sql_transactions);
-    error_log("Transactions Params: " . print_r($range_params, true));
     $stmt_transactions = $pdo->prepare($sql_transactions);
     $stmt_transactions->execute($range_params);
     $transactions_raw = $stmt_transactions->fetchAll(PDO::FETCH_ASSOC);
@@ -231,34 +259,86 @@ try {
     $transactions_list = [];
     foreach ($transactions_raw as $tx) {
         $net_weight = (float)($tx['NetWeightKG'] ?? 0);
-        $inflow = 0;
-        $outflow = 0;
+        $inflow_kg_calc = 0;
+        $outflow_kg_calc = 0;
+        $inflow_display = '-';
+        $outflow_display = '-';
+        $unit_display = '-';
 
-        if (in_array((int)$tx['ToStationID'], $warehouse_station_ids)) {
-            $inflow = $net_weight;
-            $total_inflow_kg += $inflow;
-        } elseif (in_array((int)$tx['FromStationID'], $warehouse_station_ids)) {
-            $outflow = abs($net_weight); // Store outflow as positive number
-            $total_outflow_kg += $outflow; // Add positive outflow to total outflow
+        $isCartonHistory = (
+            ($tx['FromStationID'] == PACKAGING_STATION_ID && $tx['ToStationID'] == CARTON_WAREHOUSE_STATION_ID) ||
+            ($tx['FromStationID'] == CARTON_WAREHOUSE_STATION_ID && $tx['ToStationID'] == CUSTOMER_STATION_ID) ||
+            ($tx['FromStationID'] == CARTON_WAREHOUSE_STATION_ID && $tx['ToStationID'] == CARTON_WAREHOUSE_STATION_ID && $tx['TransactionTypeID'] != null) // Stocktake
+        );
+
+        if ($isCartonHistory) {
+            $unit_display = 'کارتن';
+            $qty = (int)($tx['CartonQuantity'] ?? 0);
+            
+            // Stocktake
+            if ($tx['TransactionTypeID'] != null && $tx['FromStationID'] == $tx['ToStationID']) {
+                $stock_effect = (int)($tx['StockEffect'] ?? 0);
+                if ($stock_effect > 0) {
+                    $inflow_display = '+' . abs($qty);
+                    $total_inflow_cartons += abs($qty); // *** NEW: Add to carton total ***
+                } elseif ($stock_effect < 0) {
+                    $outflow_display = abs($qty); // Show as positive outflow
+                    $total_outflow_cartons += abs($qty); // *** NEW: Add to carton total ***
+                } else {
+                     $inflow_display = '0'; // No effect
+                }
+            }
+            // Standard Carton Transfer
+            elseif (in_array((int)$tx['ToStationID'], $warehouse_station_ids)) {
+                 $inflow_display = $qty; // Inflow
+                 $total_inflow_cartons += abs($qty); // *** NEW: Add to carton total ***
+            } 
+            elseif (in_array((int)$tx['FromStationID'], $warehouse_station_ids)) {
+                 $outflow_display = $qty; // Outflow
+                 $total_outflow_cartons += abs($qty); // *** NEW: Add to carton total ***
+            }
+            // Note: $inflow_kg_calc and $outflow_kg_calc remain 0 for carton tx
+            
+        } else {
+            // KG Transaction
+            $unit_display = 'KG';
+            if (in_array((int)$tx['ToStationID'], $warehouse_station_ids)) {
+                $inflow_kg_calc = $net_weight;
+                $inflow_display = number_format($inflow_kg_calc, 3);
+            } 
+            elseif (in_array((int)$tx['FromStationID'], $warehouse_station_ids)) {
+                $outflow_kg_calc = abs($net_weight);
+                $outflow_display = number_format($outflow_kg_calc, 3);
+            }
+            // else: transfer between non-warehouse stations, no inflow/outflow for this report
         }
+
+        $total_inflow_kg += $inflow_kg_calc;
+        $total_outflow_kg += $outflow_kg_calc;
 
         $transactions_list[] = [
             'transaction_date_jalali' => to_jalali($tx['TransactionDate']),
-            'part_name' => $part_info ? $part_info['PartName'] : ($tx['PartName'] ?? 'نامشخص'), // Use specific name or from query
+            'part_name' => $part_info ? $part_info['PartName'] : ($tx['PartName'] ?? 'نامشخص'),
             'from_station_name' => $tx['from_station_name'] ?? 'نامشخص',
             'to_station_name' => $tx['to_station_name'] ?? 'نامشخص',
             'operator_name' => $tx['operator_name'] ?? '-',
-            'inflow_kg' => $inflow,
-            'outflow_kg' => $outflow, // outflow is positive here
+            'receiver_name' => $tx['receiver_name'] ?? null,
+            'inflow_display' => $inflow_display,
+            'outflow_display' => $outflow_display,
+            'unit_display' => $unit_display,
+            'inflow_kg_calc' => $inflow_kg_calc,   // For running balance calculation
+            'outflow_kg_calc' => $outflow_kg_calc, // For running balance calculation
         ];
     }
 
-    // --- Calculate Final Balance ---
-    $final_balance_kg = $initial_balance_kg + $total_inflow_kg - $total_outflow_kg; // Correct calculation
+    // --- Calculate Final Balance (KG Only) ---
+    $final_balance_kg = $initial_balance_kg + $total_inflow_kg - $total_outflow_kg;
 
     // Get Status Name for display
-     $status_name_display = '-- بدون وضعیت --'; // Default
-     if ($status_after_filter_id !== 'NULL' && is_numeric($status_after_filter_id)) {
+     $status_name_display = '-- همه وضعیت‌ها --'; // Default
+     if ($status_after_filter_id === 'NULL') {
+         $status_name_display = '-- بدون وضعیت --';
+     } elseif (is_numeric($status_after_filter_id)) {
         $status_info = find_by_id($pdo, 'tbl_part_statuses', (int)$status_after_filter_id, 'StatusID');
         if($status_info) $status_name_display = $status_info['StatusName'];
      }
@@ -266,13 +346,15 @@ try {
     // --- Prepare Response Data ---
     $response_data = [
         'part_name' => $part_info['PartName'] ?? null,
-        'family_name' => $family_info['FamilyName'],
+        'family_name' => $family_info['FamilyName'] ?? null,
         'status_after' => $status_name_display,
         'initial_balance_kg' => $initial_balance_kg,
         'transactions' => $transactions_list, // List of transactions
         'total_inflow_kg' => $total_inflow_kg,
-        'total_outflow_kg' => $total_outflow_kg, // Total outflow is positive
-        'final_balance_kg' => $final_balance_kg
+        'total_outflow_kg' => $total_outflow_kg,
+        'final_balance_kg' => $final_balance_kg,
+        'total_inflow_cartons' => $total_inflow_cartons,   // *** NEW: Send carton total ***
+        'total_outflow_cartons' => $total_outflow_cartons // *** NEW: Send carton total ***
     ];
 
     $response['success'] = true;
@@ -287,4 +369,5 @@ try {
 
 echo json_encode($response, JSON_UNESCAPED_UNICODE);
 ?>
+
 

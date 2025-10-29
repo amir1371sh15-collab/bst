@@ -21,15 +21,15 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
     exit;
 }
 
-// Check if user has permission (adjust as needed, maybe manage permission?)
-// Using assembly hall manage permission for consistency, adjust if needed
-if (!has_permission('production.assembly_hall.manage')) {
+// Check if user has permission (Using a general permission, adjust if needed)
+if (!has_permission('warehouse.view') && !has_permission('production.assembly_hall.view')) {
     http_response_code(403);
     $response['message'] = 'شما مجوز بروزرسانی اطلاعات را ندارید.';
     error_log("Permission denied for user ID: " . ($_SESSION['user_id'] ?? 'Not logged in'));
     echo json_encode($response, JSON_UNESCAPED_UNICODE);
     exit;
 }
+
 
 $key = $_POST['key'] ?? null;
 $value = $_POST['value'] ?? null;
@@ -48,9 +48,13 @@ $allowed_keys = [
     'rolling_available_time',
     'rolling_log_date',
     'rolling_description',
-    'packaging_available_time', // Added packaging key
-    'packaging_log_date',       // Added packaging key
-    'packaging_description'    // Added packaging key
+    'packaging_available_time',
+    'packaging_log_date',
+    'packaging_description',
+    'warehouse_transaction_date', // For main warehouse transactions
+    'stocktake_log_date',         // For main warehouse stocktake
+    'misc_stocktake_log_date',    // For misc warehouse stocktake
+    'misc_transaction_date'       // For misc warehouse transactions
 ];
 
 if ($key && in_array($key, $allowed_keys) && isset($value)) {
@@ -78,4 +82,3 @@ if ($key && in_array($key, $allowed_keys) && isset($value)) {
 
 echo json_encode($response, JSON_UNESCAPED_UNICODE);
 ?>
-

@@ -3,8 +3,6 @@ header('Content-Type: application/json; charset=utf-8'); // Set header first
 require_once __DIR__ . '/../config/init.php';
 require_once __DIR__ . '/warehouse_helpers.php';
 
-// ... (rest of the record_transaction.php code remains the same as provided in the previous response) ...
-
 const TABLE_NAME = 'tbl_stock_transactions';
 const PRIMARY_KEY = 'TransactionID';
 
@@ -39,8 +37,8 @@ try {
     $gross_weight_kg_input = filter_input(INPUT_POST, 'gross_weight_kg', FILTER_VALIDATE_FLOAT); // Input might be weight or cartons
     $carton_quantity_input = filter_input(INPUT_POST, 'carton_quantity', FILTER_VALIDATE_INT); // Specific input for carton qty
     $operator_employee_id = filter_input(INPUT_POST, 'operator_employee_id', FILTER_VALIDATE_INT) ?: null;
-    $sender_employee_id = filter_input(INPUT_POST, 'sender_employee_id', FILTER_VALIDATE_INT) ?: null; // New field
-    $receiver_id = filter_input(INPUT_POST, 'receiver_id', FILTER_VALIDATE_INT) ?: null; // New field
+    $sender_employee_id = null; // *** Field removed from form ***
+    $receiver_id = filter_input(INPUT_POST, 'receiver_id', FILTER_VALIDATE_INT) ?: null;
     $transaction_type_id = filter_input(INPUT_POST, 'transaction_type_id', FILTER_VALIDATE_INT) ?: null; // For stocktake
 
     // --- Input Validation ---
@@ -80,8 +78,9 @@ try {
         if ($carton_quantity_input === null || $carton_quantity_input <= 0) {
             throw new Exception('تعداد کارتن برای ارسال به مشتری الزامی و باید مثبت باشد.');
         }
-        if ($sender_employee_id === null || $receiver_id === null) {
-            throw new Exception('انتخاب تحویل دهنده و تحویل گیرنده برای ارسال به مشتری الزامی است.');
+        // *** RE-ADD VALIDATION for Receiver (Customer) ***
+        if ($receiver_id === null) {
+            throw new Exception('انتخاب تحویل گیرنده (مشتری) برای ارسال به مشتری الزامی است.');
         }
         $carton_quantity = $carton_quantity_input;
         $is_carton_transaction = true;
@@ -137,11 +136,11 @@ try {
     $pending_reason = null;
 
     if ($calculated_details['needs_selection']) {
-        $status_after_selected_id = $_POST['status_after_select'] ?? null;
-        if (empty($status_after_selected_id) || !in_array($status_after_selected_id, $calculated_details['possible_statuses'])) {
+        $status_after_selected_id_str = $_POST['status_after_select'] ?? null;
+        if (empty($status_after_selected_id_str)) { // Check if it's ""
             throw new Exception('وضعیت خروجی انتخاب شده نامعتبر است.');
         }
-        $status_after_id = ($status_after_selected_id === 'NULL') ? null : (int)$status_after_selected_id;
+        $status_after_id = ($status_after_selected_id_str === 'NULL') ? null : (int)$status_after_selected_id_str;
 
         $part = find_by_id($pdo, 'tbl_parts', $part_id, 'PartID');
         $family_id = $part['FamilyID'] ?? null;
@@ -199,15 +198,15 @@ try {
         'PendingReason' => $pending_reason,
         'CreatedBy' => $_SESSION['user_id'] ?? null,
         'OperatorEmployeeID' => $operator_employee_id,
-        'SenderEmployeeID' => $sender_employee_id,
+        'SenderEmployeeID' => $sender_employee_id, // *** This is now always NULL ***
         'ReceiverID' => $receiver_id,
         'TransactionTypeID' => $transaction_type_id
     ];
 
     if ($transaction_id) { // Update
         unset($data['TransactionDate'], $data['CreatedBy'], $data['TransactionTypeID']);
-        // Consider if From/To/Part should be editable
-        // unset($data['FromStationID'], $data['ToStationID'], $data['PartID']);
+        // Fields that should NOT change on edit:
+        unset($data['FromStationID'], $data['ToStationID'], $data['PartID']);
 
         $result = update_record($pdo, TABLE_NAME, $data, $transaction_id, PRIMARY_KEY);
         $message = $result['success'] ? 'تراکنش با موفقیت ویرایش شد.' : 'خطا در ویرایش تراکنش.';
