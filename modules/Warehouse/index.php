@@ -1,0 +1,77 @@
+<?php
+require_once __DIR__ . '/../../config/init.php';
+if (!has_permission('warehouse.view')) { die('شما مجوز دسترسی به این ماژول را ندارید.'); }
+
+$pageTitle = "داشبورد ماژول انبار";
+include __DIR__ . '/../../templates/header.php';
+?>
+
+<div class="page-header d-flex justify-content-between align-items-center">
+    <h1 class="h3 mb-0"><?php echo $pageTitle; ?></h1>
+    <a href="<?php echo BASE_URL; ?>dashboard.php" class="btn btn-outline-secondary"><i class="bi bi-arrow-right"></i> بازگشت</a>
+</div>
+
+<p class="lead">مدیریت تراکنش‌های انبار، موجودی و مسیرهای جریان مواد.</p>
+
+<div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4 mt-4">
+
+    <?php if (has_permission('warehouse.transactions.manage')): ?>
+    <div class="col">
+        <div class="card h-100 module-card shadow-sm">
+            <a href="transactions.php">
+                <div class="card-body">
+                    <div class="icon mb-3"><i class="bi bi-input-cursor-text"></i></div>
+                    <h5 class="card-title">ثبت تراکنش انبار</h5>
+                    <p class="card-text">ثبت ورود و خروج کالا بین ایستگاه‌ها.</p>
+                </div>
+            </a>
+        </div>
+    </div>
+    <?php endif; ?>
+
+     <div class="col">
+        <div class="card h-100 module-card shadow-sm">
+            <a href="inventory_report.php">
+                <div class="card-body">
+                    <div class="icon mb-3"><i class="bi bi-file-earmark-spreadsheet"></i></div>
+                    <h5 class="card-title">گزارش گردش موجودی</h5>
+                    <p class="card-text">مشاهده تاریخچه تراکنش‌ها و موجودی با فیلتر.</p>
+                </div>
+            </a>
+        </div>
+    </div>
+
+     <div class="col">
+        <div class="card h-100 module-card shadow-sm">
+            <a href="inventory_dashboard.php">
+                <div class="card-body">
+                    <div class="icon mb-3"><i class="bi bi-clipboard-data"></i></div>
+                    <h5 class="card-title">داشبورد موجودی انبار</h5>
+                    <p class="card-text">مشاهده موجودی فعلی و ثبت عکس لحظه‌ای.</p>
+                </div>
+            </a>
+        </div>
+    </div>
+
+    <?php if (has_permission('warehouse.transactions.manage')): // Use same permission for now ?>
+     <div class="col">
+        <div class="card h-100 module-card shadow-sm">
+            <a href="inventory_stocktake.php">
+                <div class="card-body">
+                    <div class="icon mb-3"><i class="bi bi-clipboard-check"></i></div>
+                    <h5 class="card-title">انبارگردانی / موجودی اولیه</h5>
+                    <p class="card-text">ثبت موجودی اولیه یا تعدیلات انبارگردانی.</p>
+                </div>
+            </a>
+        </div>
+    </div>
+    <?php endif; ?>
+
+
+</div>
+
+<?php include __DIR__ . '/../../templates/footer.php'; ?>
+<style>
+.disabled {  opacity: 0.6; pointer-events: none; }
+</style>
+
